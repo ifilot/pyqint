@@ -65,25 +65,45 @@ class TestMOPA(unittest.TestCase):
                                        decimal=4)
 
         #
-        # Molecular orbital bond index analysis
+        # Molecular orbital bond index analysis (Mayer, the default)
         #
         coeff = pa.mobi(0, 1)
 
         coeff_ref = np.array([
-            6.6383e-04,
-            3.8125e-04,
-            -2.8206e-03,
-            3.4761e-01,
-            5.0100e-01,
-            5.0100e-01,
-            2.1104e-01,
-            -8.6348e-01,
-            -8.6348e-01,
-            -1.5583e+00,
+            -2.4974e-03,
+            -4.2831e-04,
+            5.5881e-01,
+            1.9493e-01,
+            8.1326e-01,
+            8.1326e-01,
+            1.3717e-01,
+            -8.1326e-01,
+            -8.1326e-01,
+            -8.8799e-01,
         ])
 
-        # note that Foster-Boys optimization is somewhat random and thus
-        # we use relatively loose testing criteria
+        np.testing.assert_almost_equal(coeff,
+                                       coeff_ref,
+                                       decimal=4)
+
+        #
+        # Molecular orbital bond index analysis (Wiberg, Löwdin basis)
+        #
+        coeff = pa.mobi(0, 1, method='lowdin')
+
+        coeff_ref = np.array([
+            1.4749e-03,
+            1.5997e-03,
+            7.1440e-01,
+            1.3074e-01,
+            8.2412e-01,
+            8.2412e-01,
+            1.0852e-01,
+            -8.2412e-01,
+            -8.2412e-01,
+            -9.5674e-01,
+        ])
+
         np.testing.assert_almost_equal(coeff,
                                        coeff_ref,
                                        decimal=4)
@@ -146,6 +166,11 @@ class TestMOPA(unittest.TestCase):
             coeff_uhf = getattr(pa_uhf, method)(0, 1, spin='alpha') + \
                         getattr(pa_uhf, method)(0, 1, spin='beta')
             np.testing.assert_almost_equal(coeff_uhf, coeff_rhf, decimal=4)
+
+        coeff_rhf = pa_rhf.mobi(0, 1, method='lowdin')
+        coeff_uhf = pa_uhf.mobi(0, 1, spin='alpha', method='lowdin') + \
+                    pa_uhf.mobi(0, 1, spin='beta', method='lowdin')
+        np.testing.assert_almost_equal(coeff_uhf, coeff_rhf, decimal=4)
 
         for n in range(len(mol)):
             np.testing.assert_almost_equal(pa_uhf.mulliken(n),
@@ -210,6 +235,127 @@ class TestMOPA(unittest.TestCase):
         for spin in (None, 'up'):
             with self.assertRaises(ValueError):
                 PopulationAnalysis(res_uhf).moop(0, 1, spin=spin)
+
+    @staticmethod
+    def _bond_indices(res, n1, n2):
+        """
+        Reference Mayer and Wiberg-Löwdin bond indices, evaluated directly
+        from the density matrices (open-shell forms for UHF results)
+        """
+        pa = PopulationAnalysis(res)
+        A, B = pa._basis_indices_for_atoms(n1, n2)
+        S = res['overlap']
+        s, U = np.linalg.eigh(S)
+        X = U @ np.diag(np.sqrt(s)) @ U.T
+
+        if 'density_alpha' in res:
+            Ps = [2.0 * res['density_alpha'], 2.0 * res['density_beta']]
+            w = 0.5
+        else:
+            Ps = [res['density']]
+            w = 1.0
+
+        mayer = 0.0
+        wiberg = 0.0
+        for P in Ps:
+            PS = P @ S
+            Pp = X @ P @ X
+            mayer += w * np.sum(PS[np.ix_(A, B)] * PS[np.ix_(B, A)].T)
+            wiberg += w * np.sum(Pp[np.ix_(A, B)]**2)
+
+        return mayer, wiberg
+
+    def test_mobi_bond_index_n2(self):
+        """
+        The MOBI values of the occupied orbitals sum to the Mayer bond index
+        (default) or to the Wiberg bond index in the Löwdin basis; for N2 in
+        a minimal basis set, both equal three
+        """
+        d = 1.0977
+        mol = Molecule()
+        mol.add_atom('N', 0.0, 0.0, -d/2, unit='angstrom')
+        mol.add_atom('N', 0.0, 0.0,  d/2, unit='angstrom')
+
+        res = HF(mol, 'sto3g').rhf(tolerance=1e-12)
+        pa = PopulationAnalysis(res)
+        nocc = res['nelec'] // 2
+        mayer, wiberg = self._bond_indices(res, 0, 1)
+
+        np.testing.assert_almost_equal(np.sum(pa.mobi(0, 1)[:nocc]),
+                                       mayer, decimal=8)
+        np.testing.assert_almost_equal(
+            np.sum(pa.mobi(0, 1, method='lowdin')[:nocc]), wiberg, decimal=8)
+        np.testing.assert_almost_equal(mayer, 3.0, decimal=2)
+        np.testing.assert_almost_equal(wiberg, 3.0, decimal=2)
+
+        # the core orbitals do not contribute
+        np.testing.assert_almost_equal(pa.mobi(0, 1)[:2], [0.0, 0.0],
+                                       decimal=1)
+
+    def test_mobi_unitary_invariance(self):
+        """
+        Individual MOBI values change under a rotation of the occupied
+        orbitals, but their sum over the occupied orbitals does not
+        """
+        d = 1.145414
+        mol = Molecule()
+        mol.add_atom('C', 0.0, 0.0, -d/2, unit='angstrom')
+        mol.add_atom('O', 0.0, 0.0,  d/2, unit='angstrom')
+
+        res = HF(mol, 'p631').rhf(tolerance=1e-12)
+        nocc = res['nelec'] // 2
+
+        rng = np.random.default_rng(42)
+        Q, _ = np.linalg.qr(rng.normal(size=(nocc, nocc)))
+        res_rot = dict(res)
+        res_rot['orbc'] = res['orbc'].copy()
+        res_rot['orbc'][:, :nocc] = res['orbc'][:, :nocc] @ Q
+
+        pa = PopulationAnalysis(res)
+        pa_rot = PopulationAnalysis(res_rot)
+
+        for method in ('mayer', 'lowdin'):
+            b = pa.mobi(0, 1, method=method)[:nocc]
+            b_rot = pa_rot.mobi(0, 1, method=method)[:nocc]
+            self.assertFalse(np.allclose(b, b_rot))
+            np.testing.assert_almost_equal(np.sum(b_rot), np.sum(b),
+                                           decimal=8)
+
+    def test_mobi_uhf_open_shell(self):
+        """
+        For an open-shell system, the occupied alpha and beta MOBI values
+        together sum to the open-shell Mayer (or Wiberg-Löwdin) bond index
+        """
+        R = 2.039
+        sqrt3 = np.sqrt(3.0)
+
+        mol = Molecule()
+        mol.add_atom('C', 0.0, 0.0, 0.0)
+        mol.add_atom('H',  R, 0.0, 0.0)
+        mol.add_atom('H', -0.5 * R,  0.5 * sqrt3 * R, 0.0)
+        mol.add_atom('H', -0.5 * R, -0.5 * sqrt3 * R, 0.0)
+
+        res = HF(mol, 'sto3g').uhf(multiplicity=2, tolerance=1e-12)
+        pa = PopulationAnalysis(res)
+        mayer, wiberg = self._bond_indices(res, 0, 1)
+
+        for method, ref in (('mayer', mayer), ('lowdin', wiberg)):
+            total = sum(np.sum(pa.mobi(0, 1, spin=spin,
+                                       method=method)[:res['n' + spin]])
+                        for spin in ('alpha', 'beta'))
+            np.testing.assert_almost_equal(total, ref, decimal=8)
+
+        # a C-H single bond
+        np.testing.assert_almost_equal(mayer, 1.0, decimal=1)
+
+    def test_mobi_method_argument(self):
+        """
+        Test that the method argument is validated
+        """
+        mol = MoleculeBuilder.from_name('CH4')
+        res = HF(mol, 'sto3g').rhf()
+        with self.assertRaises(ValueError):
+            PopulationAnalysis(res).mobi(0, 1, method='wiberg')
 
 if __name__ == '__main__':
     unittest.main()

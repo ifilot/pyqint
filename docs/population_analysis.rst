@@ -198,21 +198,62 @@ Analogously, the **MOOP coefficient** is defined as
 
 where :math:`S_{ij}` is an element of the overlap matrix :math:`\mathbf{S}`.
 
-Lastly, the **MOBI coefficient** is defined as
+Lastly, the **MOBI coefficient** resolves a bond index into contributions of
+the individual molecular orbitals, such that the sum over the occupied orbitals
+gives the bond index between atoms :math:`A` and :math:`B`. Two bond indices are
+available via the :code:`method` argument of :code:`mobi()`.
+
+By default (:code:`method='mayer'`), MOBI resolves the Mayer bond index
+
+.. math::
+
+    B_{AB} = \sum_{i \in A} \sum_{j \in B} (\mathbf{PS})_{ij} \, (\mathbf{PS})_{ji},
+
+which accounts for the non-orthogonality of the atomic orbital basis. Writing
+:math:`(\mathbf{PS})_{ij} = \sum_k n_k C_{ik} (\mathbf{SC})_{jk}`, with
+:math:`n_k = 2` the occupation of orbital :math:`k`, and symmetrizing in
+:math:`A` and :math:`B` gives
+
+.. math::
+
+    \mathrm{MOBI}_k =
+    \sum_{i \in A} \sum_{j \in B}
+    \left[ C_{ik} \, (\mathbf{SC})_{jk} \, (\mathbf{PS})_{ji}
+         + C_{jk} \, (\mathbf{SC})_{ik} \, (\mathbf{PS})_{ij} \right].
+
+This definition uses the same (Mulliken-type) partitioning of the atomic orbital
+basis over the atoms as MOHP and MOOP.
+
+Alternatively (:code:`method='lowdin'`), MOBI resolves the Wiberg bond index in
+the Löwdin-orthogonalized basis, with :math:`\mathbf{C}' = \mathbf{S}^{1/2}\mathbf{C}`
+and :math:`\mathbf{P}' = \mathbf{S}^{1/2}\mathbf{P}\mathbf{S}^{1/2}`:
 
 .. math::
 
     \mathrm{MOBI}_k =
     2 \sum_{i \in A} \sum_{j \in B}
-    C_{ik} \, P_{ij} \, C_{jk}
+    C'_{ik} \, P'_{ij} \, C'_{jk},
+    \qquad
+    \sum_{k}^{\mathrm{occ}} \mathrm{MOBI}_k = \sum_{i \in A} \sum_{j \in B} \left(P'_{ij}\right)^2 .
 
-where :math:`P_{ij}` is an element of the density matrix :math:`\mathbf{P}`.
+This variant is the molecular analogue of the Crystal Orbital Bond Index
+(COBI), which is likewise defined in an orthonormal local basis.
+
+.. note::
+
+    Bond indices, like Mulliken and Löwdin charges, depend on how the basis
+    functions are assigned to the atoms. They do not converge with increasing
+    basis set size, and diffuse (augmented) basis functions make them
+    erratic. Basis sets without diffuse functions are recommended.
 
 .. note::
 
     MOHP, MOOP, and MOBI can be evaluated for virtual (unoccupied) orbitals.
     However, the interpretation of such values should be made with caution,
-    as virtual orbitals do not correspond to occupied electronic states.
+    as virtual orbitals do not correspond to occupied electronic states. For
+    MOBI, only the occupied orbitals contribute to the bond index; the value
+    of a virtual orbital is the contribution it would make if it were
+    occupied, with the density matrix kept fixed.
 
 Procedure of MOHP, MOOP, and MOBI
 *********************************
@@ -241,16 +282,16 @@ The example below demonstrates MOHP, MOOP, and MOBI analysis for the CO molecule
 Example output::
 
   MOHP, MOOP, and MOBI values of canonical Hartree-Fock orbitals
-    1     -20.3914       0.0319      -0.0017       0.0005
-    2     -11.0902       0.0094      -0.0009       0.0003
-    3      -1.4047      -0.4347       0.2937      -0.0219
-    4      -0.6899       0.1977      -0.0663       0.3657
-    5      -0.5094      -0.2736       0.1562       0.5121
-    6      -0.5094      -0.2736       0.1562       0.5121
-    7      -0.4409       0.0813      -0.0375       0.2263
-    8       0.2865       0.4489      -0.2562      -0.8401
-    9       0.2865       0.4489      -0.2562      -0.8401
-   10       0.9253       5.1204      -2.6744      -1.4625
+    1     -20.3914       0.0319      -0.0017      -0.0019
+    2     -11.0902       0.0094      -0.0009      -0.0004
+    3      -1.4047      -0.4347       0.2937       0.5177
+    4      -0.6899       0.1977      -0.0663       0.2075
+    5      -0.5094      -0.2736       0.1562       0.8001
+    6      -0.5094      -0.2736       0.1562       0.8001
+    7      -0.4409       0.0813      -0.0375       0.1858
+    8       0.2865       0.4489      -0.2562      -0.8001
+    9       0.2865       0.4489      -0.2562      -0.8001
+   10       0.9253       5.1204      -2.6744      -0.9087
 
 MOHP, MOOP, and MOBI analysis of Foster-Boys localized orbitals
 ***************************************************************
@@ -302,8 +343,8 @@ Example output::
     Sum of MOHP (Foster-Boys orbitals): -0.6617486641766972
     Sum of MOOP (canonical orbitals): 0.49960515685531653
     Sum of MOOP (Foster-Boys orbitals): 0.49960515685531626
-    Sum of MOBI (canonical orbitals): 1.5951431033478687
-    Sum of MOBI (Foster-Boys orbitals): 1.5951431033478685
+    Sum of MOBI (canonical orbitals): 2.5088677898731264
+    Sum of MOBI (Foster-Boys orbitals): 2.5088677898731286
 
 The results demonstrate that while individual MOHP, MOOP, and MOBI contributions may
 differ significantly between canonical and localized orbitals, the **sum over
@@ -398,14 +439,19 @@ matrix :math:`\mathbf{F}^{\sigma}` and orbital coefficients
     \sum_{i \in A} \sum_{j \in B}
     C^{\sigma}_{ik} \, S_{ij} \, C^{\sigma}_{jk}
 
-For MOBI, the spin density matrix enters with a factor 2, consistent with the
-open-shell generalization of the Mayer bond order:
+For MOBI, the definitions above are used per spin channel, with
+:math:`\mathbf{C}^{\sigma}` and with :math:`\mathbf{P}` replaced by
+:math:`2\mathbf{P}^{\sigma}`, while each spin orbital holds a single electron.
+The occupied :math:`\alpha` and :math:`\beta` contributions then sum to the
+open-shell generalizations of the bond indices,
 
 .. math::
 
-    \mathrm{MOBI}^{\sigma}_k =
-    2 \sum_{i \in A} \sum_{j \in B}
-    C^{\sigma}_{ik} \, P^{\sigma}_{ij} \, C^{\sigma}_{jk}
+    B_{AB} = 2 \sum_{\sigma} \sum_{i \in A} \sum_{j \in B}
+    (\mathbf{P}^{\sigma}\mathbf{S})_{ij} \, (\mathbf{P}^{\sigma}\mathbf{S})_{ji}
+
+for the Mayer bond index, and analogously with :math:`\mathbf{P}'^{\sigma}` for
+the Wiberg bond index in the Löwdin basis.
 
 With these definitions, for a closed-shell system the :math:`\alpha` and
 :math:`\beta` contributions of a UHF calculation sum to the RHF result.

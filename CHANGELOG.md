@@ -83,6 +83,14 @@ pull requests on GitHub. Versions before 1.0.0 are not covered; see the
 
 ### Fixed
 
+- MOBI (`PopulationAnalysis.mobi`) used the density matrix in the
+  non-orthogonal atomic orbital basis without the overlap matrix, so the sum
+  over the occupied orbitals was not a bond index (e.g. 1.86 instead of 3 for
+  N2 in STO-3G) and depended erratically on the basis set. MOBI now resolves
+  the Mayer bond index by default; `method='lowdin'` resolves the Wiberg bond
+  index in the Löwdin-orthogonalized basis (the molecular analogue of COBI).
+  Both are available for UHF results, where the alpha and beta contributions
+  sum to the open-shell bond index. MOBI values change for all molecules.
 - Contracted `repulsion` and `repulsion_deriv` now preserve the individual
   primitive centers of the third and fourth arguments.
 - Analytic overlap, kinetic, nuclear attraction, and ERI derivatives now
