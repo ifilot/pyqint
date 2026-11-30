@@ -97,6 +97,8 @@ PyQInt offers additional features such as
     - Molecular Orbital Bond Index (MOBI)  
 * Construction of localized orbitals using the [Foster-Boys
   method](https://en.wikipedia.org/wiki/Localized_molecular_orbitals#Foster-Boys)
+  or the [Pipek-Mezey
+  method](https://en.wikipedia.org/wiki/Localized_molecular_orbitals#Pipek-Mezey)
 * Geometry optimization using the Conjugate Gradient algorithm  
 * Visualization of molecular orbitals
 

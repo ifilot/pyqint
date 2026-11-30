@@ -12,6 +12,15 @@ pull requests on GitHub. Versions before 1.0.0 are not covered; see the
 
 ### Added
 
+- `PipekMezey` localizes the occupied orbitals by maximizing the sum of the
+  squared atomic populations of the orbitals (Mulliken, or Löwdin via
+  `population='lowdin'`), with analytic 2x2 rotations. It mirrors the
+  interface of `FosterBoys` (RHF and UHF; `run(nr_runners)`) and reports the
+  functional as `pmstart` and `pmfinal`. Unlike Foster-Boys, it keeps the
+  sigma and pi bonds of a polar multiple bond (e.g. CO) separate; for a
+  homonuclear bond, the functional is flat with respect to sigma/pi mixing.
+  `frozen_core=True` leaves the core orbitals untouched, which avoids
+  arbitrary mixtures of core orbitals and lone pairs.
 - `build_salcs` constructs normalized CGFs from a matrix of AO coefficients.
   It preserves primitive centers and returns the effective normalized
   transformation and optional labels alongside CGFs ready for `HF`.
