@@ -56,12 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="electronic_structure_calculations.html">Electronic structure calculations</a></li>
 <li class="toctree-l1"><a class="reference internal" href="molecular_orbital_diagrams.html">Molecular Orbital Diagrams</a></li>
 <li class="toctree-l1"><a class="reference internal" href="orbital_visualization.html">Orbital visualization</a></li>
-<li class="toctree-l1"><a class="reference internal" href="orbital_localization.html">Orbital localization: Foster-Boys</a></li>
+<li class="toctree-l1"><a class="reference internal" href="orbital_localization.html">Orbital localization: Foster-Boys and Pipek-Mezey</a></li>
 <li class="toctree-l1"><a class="reference internal" href="matrix_visualization.html">Matrix visualization</a></li>
 <li class="toctree-l1"><a class="reference internal" href="geometry_optimization.html">Geometry optimization</a></li>
 <li class="toctree-l1"><a class="reference internal" href="population_analysis.html">Population Analysis</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Symmetry-adapted basis sets</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#why-do-this">Why do this?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#building-salcs-from-an-ao-basis">Building SALCs from an AO basis</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#ethylene-example">Ethylene example</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#results-for-ethylene">Results for ethylene</a></li>
 </ul>
@@ -98,8 +99,9 @@
 <li><p><a class="reference internal" href="#symmetry-adapted-basis-sets" id="id5">Symmetry-adapted basis sets</a></p>
 <ul>
 <li><p><a class="reference internal" href="#why-do-this" id="id6">Why do this?</a></p></li>
-<li><p><a class="reference internal" href="#ethylene-example" id="id7">Ethylene example</a></p></li>
-<li><p><a class="reference internal" href="#results-for-ethylene" id="id8">Results for ethylene</a></p></li>
+<li><p><a class="reference internal" href="#building-salcs-from-an-ao-basis" id="id7">Building SALCs from an AO basis</a></p></li>
+<li><p><a class="reference internal" href="#ethylene-example" id="id8">Ethylene example</a></p></li>
+<li><p><a class="reference internal" href="#results-for-ethylene" id="id9">Results for ethylene</a></p></li>
 </ul>
 </li>
 </ul>
@@ -118,9 +120,8 @@ can be used to:</p>
 <li><p>reduce computational cost by working per symmetry block,</p></li>
 <li><p>obtain orbitals that already carry irrep labels.</p></li>
 </ul>
-<p>In <strong class="program">PyQInt</strong>, the Hartree-Fock driver operates on atom-centered basis
-functions defined by the basis-set files. For advanced symmetry workflows, it is
-often useful to:</p>
+<p>In <strong class="program">PyQInt</strong>, the Hartree-Fock driver accepts a packaged basis name or
+a list of CGFs. For symmetry-adapted calculations, it is often useful to:</p>
 <ol class="arabic simple">
 <li><p>run a standard Hartree-Fock calculation to obtain matrices in the AO basis,</p></li>
 <li><p>build a symmetry-adapted transformation matrix <span class="math notranslate nohighlight">\(\mathbf{B}\)</span>,</p></li>
@@ -135,19 +136,53 @@ matrices into a symmetry basis. A full SCF implementation <em>in the symmetry
 basis</em> (i.e. performing the SCF iterations per symmetry block) is a natural
 extension, but is not currently exposed as a separate high-level workflow.</p>
 </div>
+<p>For geometric derivatives, each primitive follows the nucleus at its center.
+The derivatives include the change in normalization of each multicenter
+contraction. The Gaussian exponents and SALC coefficients are held fixed during
+the displacement.</p>
+</section>
+<section id="building-salcs-from-an-ao-basis">
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">Building SALCs from an AO basis</a><a class="headerlink" href="#building-salcs-from-an-ao-basis" title="Link to this heading"></a></h2>
+<p>Pass existing CGFs and a real coefficient matrix to <code class="code docutils literal notranslate"><span class="pre">build_salcs</span></code>.
+Each row specifies one SALC, and each column refers to an AO in the order
+returned by <code class="code docutils literal notranslate"><span class="pre">mol.build_basis</span></code>. This H₂ example bundles the symmetric
+and antisymmetric combinations of the two STO-3G 1s functions.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pyqint</span><span class="w"> </span><span class="kn">import</span> <span class="n">HF</span><span class="p">,</span> <span class="n">MoleculeBuilder</span><span class="p">,</span> <span class="n">build_salcs</span>
+
+<span class="n">mol</span> <span class="o">=</span> <span class="n">MoleculeBuilder</span><span class="o">.</span><span class="n">from_name</span><span class="p">(</span><span class="s2">"h2"</span><span class="p">)</span>
+<span class="n">aos</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">mol</span><span class="o">.</span><span class="n">build_basis</span><span class="p">(</span><span class="s2">"sto3g"</span><span class="p">)</span>
+<span class="n">salcs</span> <span class="o">=</span> <span class="n">build_salcs</span><span class="p">(</span><span class="n">aos</span><span class="p">,</span> <span class="p">[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]],</span> <span class="n">labels</span><span class="o">=</span><span class="p">[</span><span class="s2">"σg"</span><span class="p">,</span> <span class="s2">"σu"</span><span class="p">])</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">HF</span><span class="p">(</span><span class="n">mol</span><span class="p">,</span> <span class="n">salcs</span><span class="o">.</span><span class="n">cgfs</span><span class="p">)</span><span class="o">.</span><span class="n">rhf</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>The returned <code class="code docutils literal notranslate"><span class="pre">SALCBasis</span></code> contains <code class="code docutils literal notranslate"><span class="pre">cgfs</span></code>, optional <code class="code docutils literal notranslate"><span class="pre">labels</span></code>,
+and <code class="code docutils literal notranslate"><span class="pre">transform</span></code>, the effective coefficients after normalizing each
+combination. Use <code class="code docutils literal notranslate"><span class="pre">salcs.transform</span> <span class="pre">&#64;</span> <span class="pre">S_ao</span> <span class="pre">&#64;</span> <span class="pre">salcs.transform.T</span></code> to express
+an AO overlap matrix in this normalized basis. The same transformation
+applies to other one-electron matrices. Rectangular transformations can
+select a subset of combinations. The labels follow the supplied row order.</p>
+<p>The helper combines the normalized source CGFs, including custom
+contractions, and preserves their primitive centers and small nonzero
+weights. It reports zero or cancelled rows by index and label when available.
+Normalization applies to each combination individually. Mutual
+orthogonality depends on the supplied combinations and the AO overlaps.</p>
+<p>For atomic charges, bond indices, and Pipek–Mezey localization, use the HF
+result in the original atom-centered basis. These analyses require each
+basis function to belong to one nucleus and reject multicenter SALCs.
+Functions that are not centered on a nucleus, such as floating or
+bond-centered functions, are rejected for the same reason.</p>
 </section>
 <section id="ethylene-example">
-<h2><a class="toc-backref" href="#id7" role="doc-backlink">Ethylene example</a><a class="headerlink" href="#ethylene-example" title="Link to this heading"></a></h2>
-<p>The script below demonstrates the construction of symmetry-adapted basis
-functions for ethylene, the transformation of the overlap matrix, and the
-visualization of the resulting SALCs.</p>
+<h2><a class="toc-backref" href="#id8" role="doc-backlink">Ethylene example</a><a class="headerlink" href="#ethylene-example" title="Link to this heading"></a></h2>
+<p>The ethylene script uses a full transformation for the STO-3G basis, groups
+SALCs by their overlap blocks, and plots matrices in the normalized basis.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyqint</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">MoleculeBuilder</span><span class="p">,</span>
     <span class="n">HF</span><span class="p">,</span>
     <span class="n">PyQInt</span><span class="p">,</span>
-    <span class="n">CGF</span><span class="p">,</span>
+    <span class="n">build_salcs</span><span class="p">,</span>
     <span class="n">MatrixPlotter</span><span class="p">,</span>
     <span class="n">ContourPlotter</span><span class="p">,</span>
 <span class="p">)</span>
@@ -157,7 +192,7 @@ visualization of the resulting SALCs.</p>
     <span class="c1"># 1) Build the overlap matrix explicitly in the original AO basis</span>
     <span class="c1"># --------------------------------------------------------------------------</span>
     <span class="n">mol</span> <span class="o">=</span> <span class="n">MoleculeBuilder</span><span class="o">.</span><span class="n">from_name</span><span class="p">(</span><span class="s2">"ethylene"</span><span class="p">)</span>
-    <span class="n">cgfs</span><span class="p">,</span> <span class="n">nuclei</span> <span class="o">=</span> <span class="n">mol</span><span class="o">.</span><span class="n">build_basis</span><span class="p">(</span><span class="s1">'sto3g'</span><span class="p">)</span>
+    <span class="n">cgfs</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">mol</span><span class="o">.</span><span class="n">build_basis</span><span class="p">(</span><span class="s1">'sto3g'</span><span class="p">)</span>
 
     <span class="n">integrator</span> <span class="o">=</span> <span class="n">PyQInt</span><span class="p">()</span>
     <span class="n">N</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">cgfs</span><span class="p">)</span>
@@ -172,34 +207,7 @@ visualization of the resulting SALCs.</p>
     <span class="c1">#    (This matrix is molecule- and AO-ordering-specific.)</span>
     <span class="c1"># --------------------------------------------------------------------------</span>
     <span class="c1"># Ethylene STO-3G yields 14 basis functions in this setup.</span>
-    <span class="n">B</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">14</span><span class="p">,</span> <span class="mi">14</span><span class="p">))</span>
-
-    <span class="c1"># Manally construct the SALCs (this is based on group theory)</span>
-    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">):</span>
-        <span class="n">B</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="mi">2</span><span class="p">,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
-        <span class="n">B</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="mi">2</span><span class="p">,</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">7</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
-        <span class="n">B</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
-        <span class="n">B</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">7</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span>
-
-    <span class="n">B</span><span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">5</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
-    <span class="n">B</span><span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">6</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
-    <span class="n">B</span><span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
-    <span class="n">B</span><span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
-
-    <span class="n">B</span><span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="mi">5</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
-    <span class="n">B</span><span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="mi">6</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span>
-    <span class="n">B</span><span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
-    <span class="n">B</span><span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span>
-
-    <span class="n">B</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">5</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
-    <span class="n">B</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">6</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
-    <span class="n">B</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span>
-    <span class="n">B</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span>
-
-    <span class="n">B</span><span class="p">[</span><span class="mi">13</span><span class="p">,</span> <span class="mi">5</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
-    <span class="n">B</span><span class="p">[</span><span class="mi">13</span><span class="p">,</span> <span class="mi">6</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span>
-    <span class="n">B</span><span class="p">[</span><span class="mi">13</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span>
-    <span class="n">B</span><span class="p">[</span><span class="mi">13</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+    <span class="n">B</span> <span class="o">=</span> <span class="n">ethylene_transform</span><span class="p">()</span>
 
     <span class="c1"># --------------------------------------------------------------------------</span>
     <span class="c1"># 3) Transform the overlap matrix to the SALC basis:</span>
@@ -225,15 +233,7 @@ visualization of the resulting SALCs.</p>
     <span class="n">B_blk</span> <span class="o">=</span> <span class="n">P</span> <span class="o">@</span> <span class="n">B</span> <span class="c1"># construct block-diagonalized basis matrix</span>
 
     <span class="c1"># --------------------------------------------------------------------------</span>
-    <span class="c1"># 5) Construct symmetry-adapted basis functions (SALCs)</span>
-    <span class="c1">#    as new CGFs and perform a Hartree–Fock calculation</span>
-    <span class="c1">#    directly in the SALC basis</span>
-    <span class="c1"># --------------------------------------------------------------------------</span>
-    <span class="n">cgfs_salc</span> <span class="o">=</span> <span class="n">build_salcs_from_transform</span><span class="p">(</span><span class="n">cgfs</span><span class="p">,</span> <span class="n">B_blk</span><span class="p">)</span>
-    <span class="n">res_salc</span> <span class="o">=</span> <span class="n">HF</span><span class="p">(</span><span class="n">mol</span><span class="p">,</span> <span class="n">cgfs_salc</span><span class="p">)</span><span class="o">.</span><span class="n">rhf</span><span class="p">(</span><span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-
-    <span class="c1"># --------------------------------------------------------------------------</span>
-    <span class="c1"># 6) Define labels for symmetry blocks</span>
+    <span class="c1"># 5) Define labels for symmetry blocks</span>
     <span class="c1"># --------------------------------------------------------------------------</span>
     <span class="n">symfuncs</span> <span class="o">=</span> <span class="p">{</span>
         <span class="sa">r</span><span class="s2">"A$_</span><span class="si">{g}</span><span class="s2">$"</span><span class="p">:</span>  <span class="mi">4</span><span class="p">,</span>
@@ -250,11 +250,19 @@ visualization of the resulting SALCs.</p>
             <span class="n">symlabels</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
 
     <span class="c1"># --------------------------------------------------------------------------</span>
+    <span class="c1"># 6) Run Hartree-Fock in the normalized SALC basis.</span>
+    <span class="c1"># --------------------------------------------------------------------------</span>
+    <span class="n">salcs</span> <span class="o">=</span> <span class="n">build_salcs</span><span class="p">(</span><span class="n">cgfs</span><span class="p">,</span> <span class="n">B_blk</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="n">symlabels</span><span class="p">)</span>
+    <span class="n">res_salc</span> <span class="o">=</span> <span class="n">HF</span><span class="p">(</span><span class="n">mol</span><span class="p">,</span> <span class="n">salcs</span><span class="o">.</span><span class="n">cgfs</span><span class="p">)</span><span class="o">.</span><span class="n">rhf</span><span class="p">(</span><span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">S_salc</span> <span class="o">=</span> <span class="n">salcs</span><span class="o">.</span><span class="n">transform</span> <span class="o">@</span> <span class="n">S_ao</span> <span class="o">@</span> <span class="n">salcs</span><span class="o">.</span><span class="n">transform</span><span class="o">.</span><span class="n">T</span>
+    <span class="n">symlabels</span> <span class="o">=</span> <span class="n">salcs</span><span class="o">.</span><span class="n">labels</span>
+
+    <span class="c1"># --------------------------------------------------------------------------</span>
     <span class="c1"># 7) Visualize block-structured matrices in the SALC basis</span>
     <span class="c1"># --------------------------------------------------------------------------</span>
     <span class="c1"># plot overlap matrix</span>
     <span class="n">MatrixPlotter</span><span class="o">.</span><span class="n">plot_matrix</span><span class="p">(</span>
-        <span class="n">mat</span><span class="o">=</span><span class="n">res_salc</span><span class="p">[</span><span class="s1">'overlap'</span><span class="p">],</span>
+        <span class="n">mat</span><span class="o">=</span><span class="n">S_salc</span><span class="p">,</span>
         <span class="n">filename</span><span class="o">=</span><span class="s2">"ethylene_overlap_salc.png"</span><span class="p">,</span>
         <span class="n">xlabels</span><span class="o">=</span><span class="n">symlabels</span><span class="p">,</span>
         <span class="n">ylabels</span><span class="o">=</span><span class="n">symlabels</span><span class="p">,</span>
@@ -298,45 +306,41 @@ visualization of the resulting SALCs.</p>
         <span class="n">nrows</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
         <span class="n">ncols</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span>
         <span class="n">labels</span><span class="o">=</span><span class="n">symlabels</span><span class="p">,</span>
-                    <span class="n">plot_energies</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">plot_energies</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
     <span class="p">)</span>
 
-<span class="k">def</span><span class="w"> </span><span class="nf">build_salcs_from_transform</span><span class="p">(</span>
-    <span class="n">cgfs_ao</span><span class="p">,</span>
-    <span class="n">B</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-    <span class="n">threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-2</span><span class="p">,</span>
-<span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Construct SALC basis functions as CGFs using a linear transformation B.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">ethylene_transform</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Return the SALC transformation for ethylene in the STO-3G AO order."""</span>
+    <span class="n">B</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">14</span><span class="p">,</span> <span class="mi">14</span><span class="p">))</span>
 
-<span class="sd">    Each SALC is a linear combination of AO CGFs. Since the contributing AO</span>
-<span class="sd">    primitives live on different atomic centers, primitives must be added</span>
-<span class="sd">    with explicit positions using `add_gto_with_position`.</span>
+    <span class="c1"># Manually construct the SALCs (this is based on group theory)</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">):</span>
+        <span class="n">B</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="mi">2</span><span class="p">,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+        <span class="n">B</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="mi">2</span><span class="p">,</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">7</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+        <span class="n">B</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+        <span class="n">B</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">7</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span>
 
-<span class="sd">    Each SALC is a single CGF and is therefore normalized automatically</span>
-<span class="sd">    by PyQInt; no explicit normalization step is required.</span>
-<span class="sd">    """</span>
-    <span class="n">n</span> <span class="o">=</span> <span class="n">B</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-    <span class="n">cgfs_salc</span> <span class="o">=</span> <span class="p">[</span><span class="n">CGF</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">)]</span>
+    <span class="n">B</span><span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">5</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+    <span class="n">B</span><span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">6</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+    <span class="n">B</span><span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+    <span class="n">B</span><span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
 
-    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>                 <span class="c1"># new basis function index</span>
-        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">cgfs_ao</span><span class="p">)):</span>  <span class="c1"># old AO basis function index</span>
-            <span class="n">w</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">B</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">])</span>
-            <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">threshold</span><span class="p">:</span>
-                <span class="k">continue</span>
+    <span class="n">B</span><span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="mi">5</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+    <span class="n">B</span><span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="mi">6</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span>
+    <span class="n">B</span><span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+    <span class="n">B</span><span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span>
 
-            <span class="c1"># Add all primitives of AO function j into SALC i</span>
-            <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">cgfs_ao</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="o">.</span><span class="n">gtos</span><span class="p">:</span>
-                <span class="n">cgfs_salc</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">add_gto_with_position</span><span class="p">(</span>
-                    <span class="n">g</span><span class="o">.</span><span class="n">c</span> <span class="o">*</span> <span class="n">w</span><span class="p">,</span>
-                    <span class="n">g</span><span class="o">.</span><span class="n">p</span><span class="p">,</span>
-                    <span class="n">g</span><span class="o">.</span><span class="n">alpha</span><span class="p">,</span>
-                    <span class="n">g</span><span class="o">.</span><span class="n">l</span><span class="p">,</span>
-                    <span class="n">g</span><span class="o">.</span><span class="n">m</span><span class="p">,</span>
-                    <span class="n">g</span><span class="o">.</span><span class="n">n</span><span class="p">,</span>
-                <span class="p">)</span>
+    <span class="n">B</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">5</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+    <span class="n">B</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">6</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+    <span class="n">B</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span>
+    <span class="n">B</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span>
 
-    <span class="k">return</span> <span class="n">cgfs_salc</span>
+    <span class="n">B</span><span class="p">[</span><span class="mi">13</span><span class="p">,</span> <span class="mi">5</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+    <span class="n">B</span><span class="p">[</span><span class="mi">13</span><span class="p">,</span> <span class="mi">6</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span>
+    <span class="n">B</span><span class="p">[</span><span class="mi">13</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span>
+    <span class="n">B</span><span class="p">[</span><span class="mi">13</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+    <span class="k">return</span> <span class="n">B</span>
+
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
@@ -344,7 +348,7 @@ visualization of the resulting SALCs.</p>
 </div>
 </section>
 <section id="results-for-ethylene">
-<h2><a class="toc-backref" href="#id8" role="doc-backlink">Results for ethylene</a><a class="headerlink" href="#results-for-ethylene" title="Link to this heading"></a></h2>
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">Results for ethylene</a><a class="headerlink" href="#results-for-ethylene" title="Link to this heading"></a></h2>
 <figure class="align-default" id="id1">
 <img alt="_images/ethylene_overlap_salc.png" src="_images/ethylene_overlap_salc.png" />
 <figcaption>
@@ -382,10 +386,8 @@ constructed from basis functions that belong to the same symmetry group.</span><
 <li><p>The transformation matrix <span class="math notranslate nohighlight">\(\mathbf{B}\)</span> is <strong>system- and ordering-dependent</strong>.
 In production workflows it is typically derived from the character table and
 projection operators for the molecule’s point group.</p></li>
-<li><p>SALC construction requires combining primitives centered on different atoms.
-For this reason, the code uses <code class="code docutils literal notranslate"><span class="pre">CGF.add_gto_with_position</span></code> when building
-the new contracted functions. During integral evaluation, the <strong>GTO centers</strong>
-are used, not the position stored in the CGF object itself.</p></li>
+<li><p>Integral evaluation uses the individual GTO centers preserved by
+<code class="code docutils literal notranslate"><span class="pre">build_salcs</span></code>.</p></li>
 <li><p>The reordering step uses a simple heuristic based on the transformed overlap
 matrix. For rigorous work, irrep assignment should be based on the explicit
 symmetry operations of the point group.</p></li>

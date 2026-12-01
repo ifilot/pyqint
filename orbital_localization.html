@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Orbital localization: Foster-Boys &mdash; PyQInt  documentation</title>
+  <title>Orbital localization: Foster-Boys and Pipek-Mezey &mdash; PyQInt  documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/css/custom.css?v=ede6f590" />
@@ -56,11 +56,16 @@
 <li class="toctree-l1"><a class="reference internal" href="electronic_structure_calculations.html">Electronic structure calculations</a></li>
 <li class="toctree-l1"><a class="reference internal" href="molecular_orbital_diagrams.html">Molecular Orbital Diagrams</a></li>
 <li class="toctree-l1"><a class="reference internal" href="orbital_visualization.html">Orbital visualization</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">Orbital localization: Foster-Boys</a><ul>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Orbital localization: Foster-Boys and Pipek-Mezey</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#background-of-fb">Background of FB</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#procedure-of-fb">Procedure of FB</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#foster-boys-output-object">Foster-Boys output object</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#unrestricted-hartree-fock">Unrestricted Hartree-Fock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#pipek-mezey">Pipek-Mezey</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#background-of-pm">Background of PM</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#procedure-of-pm">Procedure of PM</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="matrix_visualization.html">Matrix visualization</a></li>
@@ -91,17 +96,23 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <section id="orbital-localization-foster-boys">
-<span id="index-0"></span><h1><a class="toc-backref" href="#id4" role="doc-backlink">Orbital localization: Foster-Boys</a><a class="headerlink" href="#orbital-localization-foster-boys" title="Link to this heading"></a></h1>
+  <section id="orbital-localization-foster-boys-and-pipek-mezey">
+<span id="index-0"></span><h1><a class="toc-backref" href="#id5" role="doc-backlink">Orbital localization: Foster-Boys and Pipek-Mezey</a><a class="headerlink" href="#orbital-localization-foster-boys-and-pipek-mezey" title="Link to this heading"></a></h1>
 <nav class="contents" id="table-of-contents">
 <p class="topic-title">Table of Contents</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="#orbital-localization-foster-boys" id="id4">Orbital localization: Foster-Boys</a></p>
+<li><p><a class="reference internal" href="#orbital-localization-foster-boys-and-pipek-mezey" id="id5">Orbital localization: Foster-Boys and Pipek-Mezey</a></p>
 <ul>
-<li><p><a class="reference internal" href="#background-of-fb" id="id5">Background of FB</a></p></li>
-<li><p><a class="reference internal" href="#procedure-of-fb" id="id6">Procedure of FB</a></p></li>
-<li><p><a class="reference internal" href="#foster-boys-output-object" id="id7">Foster-Boys output object</a></p></li>
-<li><p><a class="reference internal" href="#unrestricted-hartree-fock" id="id8">Unrestricted Hartree-Fock</a></p></li>
+<li><p><a class="reference internal" href="#background-of-fb" id="id6">Background of FB</a></p></li>
+<li><p><a class="reference internal" href="#procedure-of-fb" id="id7">Procedure of FB</a></p></li>
+<li><p><a class="reference internal" href="#foster-boys-output-object" id="id8">Foster-Boys output object</a></p></li>
+<li><p><a class="reference internal" href="#unrestricted-hartree-fock" id="id9">Unrestricted Hartree-Fock</a></p></li>
+<li><p><a class="reference internal" href="#pipek-mezey" id="id10">Pipek-Mezey</a></p>
+<ul>
+<li><p><a class="reference internal" href="#background-of-pm" id="id11">Background of PM</a></p></li>
+<li><p><a class="reference internal" href="#procedure-of-pm" id="id12">Procedure of PM</a></p></li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
@@ -114,7 +125,7 @@ orbitals are localized independently; see
 <a class="reference internal" href="#orbital-localization-uhf"><span class="std std-ref">Unrestricted Hartree-Fock</span></a>.</p>
 </div>
 <section id="background-of-fb">
-<h2><a class="toc-backref" href="#id5" role="doc-backlink">Background of FB</a><a class="headerlink" href="#background-of-fb" title="Link to this heading"></a></h2>
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">Background of FB</a><a class="headerlink" href="#background-of-fb" title="Link to this heading"></a></h2>
 <p>The canonical orbitals of a Hartree-Fock calculation are defined such that these
 will diagonalize the Fock-matrix by which these molecular orbitals are eigenfunctions
 of the Fock-operator. Nevertheless, this set of solutions is not unique in the sense
@@ -135,7 +146,7 @@ by <strong>maximizing</strong> the value of <code class="code docutils literal n
 is <code class="code docutils literal notranslate"><span class="pre">mathcal{M}</span></code> is embedded in the <code class="code docutils literal notranslate"><span class="pre">FosterBoys</span></code> class.</p>
 </section>
 <section id="procedure-of-fb">
-<h2><a class="toc-backref" href="#id6" role="doc-backlink">Procedure of FB</a><a class="headerlink" href="#procedure-of-fb" title="Link to this heading"></a></h2>
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">Procedure of FB</a><a class="headerlink" href="#procedure-of-fb" title="Link to this heading"></a></h2>
 <p>The code below first performs a Hartree-Fock calculation on the CO molecule
 after which the localized molecular orbitals are calculated using the
 <a class="reference external" href="https://en.wikipedia.org/wiki/Localized_molecular_orbitals#Foster-Boys">Foster-Boys method</a>.
@@ -197,31 +208,31 @@ scalar fields. More information is given
     <span class="n">main</span><span class="p">()</span>
 </pre></div>
 </div>
-<figure class="align-default" id="id1">
+<figure class="align-default" id="id2">
 <img alt="_images/co_canonical_isosurfaces.jpg" src="_images/co_canonical_isosurfaces.jpg" />
 <figcaption>
 <p><span class="caption-text">Canonical molecular orbitals of CO visualized using isosurfaces with an
-isovalue of +/-0.03.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+isovalue of +/-0.03.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
 </figcaption>
 </figure>
-<figure class="align-default" id="id2">
+<figure class="align-default" id="id3">
 <img alt="_images/co_fosterboys_isosurfaces.jpg" src="_images/co_fosterboys_isosurfaces.jpg" />
 <figcaption>
 <p><span class="caption-text">Localized molecular orbitals of CO visualized using isosurfaces with an
 isovalue of +/-0.03. Note that the localization procedure has only been
 applied to the occupied molecular orbitals. Observe that the localized
 orbitals contain a triple-degenerate state corresponding to the triple
-bond and two lone pairs for C and O.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
+bond and two lone pairs for C and O.</span><a class="headerlink" href="#id3" title="Link to this image"></a></p>
 </figcaption>
 </figure>
 </section>
 <section id="foster-boys-output-object">
-<h2><a class="toc-backref" href="#id7" role="doc-backlink">Foster-Boys output object</a><a class="headerlink" href="#foster-boys-output-object" title="Link to this heading"></a></h2>
+<h2><a class="toc-backref" href="#id8" role="doc-backlink">Foster-Boys output object</a><a class="headerlink" href="#foster-boys-output-object" title="Link to this heading"></a></h2>
 <p>The output object of a Foster-Boys calculation is very similar to the one
 of a Hartree-Fock calculation. It is a dictionary that contains the following
 elements.</p>
-<table class="docutils align-default" id="id3">
-<caption><span class="caption-text">Description of the data contained in the result library</span><a class="headerlink" href="#id3" title="Link to this table"></a></caption>
+<table class="docutils align-default" id="id4">
+<caption><span class="caption-text">Description of the data contained in the result library</span><a class="headerlink" href="#id4" title="Link to this table"></a></caption>
 <colgroup>
 <col style="width: 25.0%" />
 <col style="width: 75.0%" />
@@ -263,7 +274,7 @@ MOHP calculation. The details of the process are found in the
 </div>
 </section>
 <section id="unrestricted-hartree-fock">
-<span id="orbital-localization-uhf"></span><h2><a class="toc-backref" href="#id8" role="doc-backlink">Unrestricted Hartree-Fock</a><a class="headerlink" href="#unrestricted-hartree-fock" title="Link to this heading"></a></h2>
+<span id="orbital-localization-uhf"></span><h2><a class="toc-backref" href="#id9" role="doc-backlink">Unrestricted Hartree-Fock</a><a class="headerlink" href="#unrestricted-hartree-fock" title="Link to this heading"></a></h2>
 <p>The result of an unrestricted Hartree-Fock calculation can be passed to
 <code class="code docutils literal notranslate"><span class="pre">FosterBoys</span></code> in exactly the same way. Because a unitary transformation
 may only mix orbitals of the same spin, the <span class="math notranslate nohighlight">\(\alpha\)</span> and <span class="math notranslate nohighlight">\(\beta\)</span>
@@ -305,6 +316,82 @@ orbitals during localization. For example, for the methyl radical the
 carbon 1s orbital and the singly occupied carbon 2p orbital are combined
 into two hybrid orbitals in the <span class="math notranslate nohighlight">\(\alpha\)</span> channel.</p>
 </div>
+</section>
+<section id="pipek-mezey">
+<span id="orbital-localization-pm"></span><h2><a class="toc-backref" href="#id10" role="doc-backlink">Pipek-Mezey</a><a class="headerlink" href="#pipek-mezey" title="Link to this heading"></a></h2>
+<section id="background-of-pm">
+<h3><a class="toc-backref" href="#id11" role="doc-backlink">Background of PM</a><a class="headerlink" href="#background-of-pm" title="Link to this heading"></a></h3>
+<p>Foster-Boys is not the only criterion for localized orbitals. The
+Pipek-Mezey procedure <a class="footnote-reference brackets" href="#pm" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> does not ask for orbitals that are compact in
+space, but for orbitals that reside on as few atoms as possible. It maximizes</p>
+<div class="math notranslate nohighlight">
+\[\mathcal{P} = \sum_{i \in \textrm{occ}} \sum_{A} \left(Q_{A}^{i}\right)^{2}\]</div>
+<p>where <span class="math notranslate nohighlight">\(Q_{A}^{i}\)</span> is the population of orbital <span class="math notranslate nohighlight">\(i\)</span> on atom
+<span class="math notranslate nohighlight">\(A\)</span>. By default, Mulliken populations are used,
+<span class="math notranslate nohighlight">\(Q_{A}^{i} = \sum_{\mu \in A} C_{\mu i} (\mathbf{SC})_{\mu i}\)</span>, as in the
+original formulation; Löwdin populations are available via
+<code class="code docutils literal notranslate"><span class="pre">population='lowdin'</span></code>. The functional is maximized by sweeps of 2x2
+rotations, each of which is solved analytically.</p>
+<p>The two criteria lead to different descriptions of multiple bonds. Foster-Boys
+mixes the <span class="math notranslate nohighlight">\(\sigma\)</span> and <span class="math notranslate nohighlight">\(\pi\)</span> bonds of a double or triple bond into
+equivalent “bent” (banana) bonds, as these have their centroids furthest
+apart. Pipek-Mezey has no such preference and keeps the <span class="math notranslate nohighlight">\(\sigma\)</span> and
+<span class="math notranslate nohighlight">\(\pi\)</span> bonds separate. Both are equally valid representations of the same
+wave function: they differ by a unitary transformation of the occupied
+orbitals and yield the same electron density and total energy.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>For a homonuclear bond (e.g. in N<sub>2</sub>), any mixture of the
+<span class="math notranslate nohighlight">\(\sigma\)</span> and <span class="math notranslate nohighlight">\(\pi\)</span> bond orbitals is shared equally by both
+atoms, such that the Pipek-Mezey functional is flat in this subspace.
+Different random initializations then reach the same maximum with a
+different <span class="math notranslate nohighlight">\(\sigma\)</span>/<span class="math notranslate nohighlight">\(\pi\)</span> mixture. For a polar bond (e.g. in
+CO), the <span class="math notranslate nohighlight">\(\sigma\)</span> and <span class="math notranslate nohighlight">\(\pi\)</span> bonds have different polarities
+and the maximum is unique.</p>
+<p>Similarly, a core orbital and a lone pair on the same atom both reside
+fully on that atom, such that the functional does not distinguish between
+their mixtures. The argument <code class="code docutils literal notranslate"><span class="pre">frozen_core=True</span></code> keeps the core
+orbitals as they are and only localizes the valence orbitals.</p>
+</div>
+</section>
+<section id="procedure-of-pm">
+<h3><a class="toc-backref" href="#id12" role="doc-backlink">Procedure of PM</a><a class="headerlink" href="#procedure-of-pm" title="Link to this heading"></a></h3>
+<p>The <code class="code docutils literal notranslate"><span class="pre">PipekMezey</span></code> class takes the output of a Hartree-Fock calculation as
+its input and mirrors the interface of <code class="code docutils literal notranslate"><span class="pre">FosterBoys</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pyqint</span><span class="w"> </span><span class="kn">import</span> <span class="n">Molecule</span><span class="p">,</span> <span class="n">HF</span><span class="p">,</span> <span class="n">PipekMezey</span><span class="p">,</span> <span class="n">FosterBoys</span><span class="p">,</span> <span class="n">PopulationAnalysis</span>
+
+<span class="n">d</span> <span class="o">=</span> <span class="mf">1.145414</span>
+<span class="n">mol</span> <span class="o">=</span> <span class="n">Molecule</span><span class="p">()</span>
+<span class="n">mol</span><span class="o">.</span><span class="n">add_atom</span><span class="p">(</span><span class="s1">'C'</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="n">d</span><span class="o">/</span><span class="mi">2</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s1">'angstrom'</span><span class="p">)</span>
+<span class="n">mol</span><span class="o">.</span><span class="n">add_atom</span><span class="p">(</span><span class="s1">'O'</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span>  <span class="n">d</span><span class="o">/</span><span class="mi">2</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s1">'angstrom'</span><span class="p">)</span>
+<span class="n">res</span> <span class="o">=</span> <span class="n">HF</span><span class="p">(</span><span class="n">mol</span><span class="p">,</span> <span class="s1">'sto3g'</span><span class="p">)</span><span class="o">.</span><span class="n">rhf</span><span class="p">()</span>
+
+<span class="n">res_pm</span> <span class="o">=</span> <span class="n">PipekMezey</span><span class="p">(</span><span class="n">res</span><span class="p">,</span> <span class="n">frozen_core</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">nr_runners</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">res_fb</span> <span class="o">=</span> <span class="n">FosterBoys</span><span class="p">(</span><span class="n">res</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">nr_runners</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="p">((</span><span class="s1">'Pipek-Mezey'</span><span class="p">,</span> <span class="n">res_pm</span><span class="p">),</span> <span class="p">(</span><span class="s1">'Foster-Boys'</span><span class="p">,</span> <span class="n">res_fb</span><span class="p">)):</span>
+    <span class="n">mobi</span> <span class="o">=</span> <span class="n">PopulationAnalysis</span><span class="p">(</span><span class="n">r</span><span class="p">)</span><span class="o">.</span><span class="n">mobi</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">r</span><span class="p">[</span><span class="s1">'orbe'</span><span class="p">][:</span><span class="mi">7</span><span class="p">],</span> <span class="n">mobi</span><span class="p">[:</span><span class="mi">7</span><span class="p">],</span> <span class="n">mobi</span><span class="p">[:</span><span class="mi">7</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+</pre></div>
+</div>
+<p>The Pipek-Mezey orbitals comprise a <span class="math notranslate nohighlight">\(\sigma\)</span> bond and two degenerate
+<span class="math notranslate nohighlight">\(\pi\)</span> bonds, whereas the Foster-Boys orbitals comprise three degenerate
+bent bonds. The sum of the bond indices over the occupied orbitals is the same.</p>
+<p>The output dictionary contains the same keys as the one of <code class="code docutils literal notranslate"><span class="pre">FosterBoys</span></code>,
+except that <code class="code docutils literal notranslate"><span class="pre">r2start</span></code> and <code class="code docutils literal notranslate"><span class="pre">r2final</span></code> are replaced by
+<code class="code docutils literal notranslate"><span class="pre">pmstart</span></code> and <code class="code docutils literal notranslate"><span class="pre">pmfinal</span></code>, the initial and final values of the
+Pipek-Mezey functional, and <code class="code docutils literal notranslate"><span class="pre">ncore</span></code>, the number of frozen core
+orbitals. UHF results are handled as for <code class="code docutils literal notranslate"><span class="pre">FosterBoys</span></code>,
+localizing the <span class="math notranslate nohighlight">\(\alpha\)</span> and <span class="math notranslate nohighlight">\(\beta\)</span> orbitals independently.</p>
+<aside class="footnote-list brackets">
+<aside class="footnote brackets" id="pm" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id1">1</a><span class="fn-bracket">]</span></span>
+<p>J. Pipek, P. G. Mezey, <em>A fast intrinsic localization procedure
+applicable for ab initio and semiempirical linear combination of atomic
+orbital wave functions</em>, J. Chem. Phys. <strong>90</strong>, 4916 (1989).</p>
+</aside>
+</aside>
+</section>
 </section>
 </section>
 

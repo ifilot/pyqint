@@ -54,6 +54,11 @@
 <li class="toctree-l1"><a class="reference internal" href="integral_evaluation.html">Integral evaluation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="basis_sets_and_molecules.html">Basis sets and molecules</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Electronic structure calculations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#starting-the-scf-procedure">Starting the SCF procedure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#packed-two-electron-integrals">Packed two-electron integrals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#molecular-dipole-moments">Molecular dipole moments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#analytic-nuclear-gradients">Analytic nuclear gradients</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#vibrational-frequencies">Vibrational frequencies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#restricted-hartree-fock">Restricted Hartree-Fock</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#result-dictionary-rhf">Result dictionary (RHF)</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#convergence">Convergence</a></li>
@@ -68,7 +73,7 @@
 </li>
 <li class="toctree-l1"><a class="reference internal" href="molecular_orbital_diagrams.html">Molecular Orbital Diagrams</a></li>
 <li class="toctree-l1"><a class="reference internal" href="orbital_visualization.html">Orbital visualization</a></li>
-<li class="toctree-l1"><a class="reference internal" href="orbital_localization.html">Orbital localization: Foster-Boys</a></li>
+<li class="toctree-l1"><a class="reference internal" href="orbital_localization.html">Orbital localization: Foster-Boys and Pipek-Mezey</a></li>
 <li class="toctree-l1"><a class="reference internal" href="matrix_visualization.html">Matrix visualization</a></li>
 <li class="toctree-l1"><a class="reference internal" href="geometry_optimization.html">Geometry optimization</a></li>
 <li class="toctree-l1"><a class="reference internal" href="population_analysis.html">Population Analysis</a></li>
@@ -104,18 +109,23 @@
 <ul class="simple">
 <li><p><a class="reference internal" href="#electronic-structure-calculations" id="id6">Electronic structure calculations</a></p>
 <ul>
-<li><p><a class="reference internal" href="#restricted-hartree-fock" id="id7">Restricted Hartree-Fock</a></p>
+<li><p><a class="reference internal" href="#starting-the-scf-procedure" id="id7">Starting the SCF procedure</a></p></li>
+<li><p><a class="reference internal" href="#packed-two-electron-integrals" id="id8">Packed two-electron integrals</a></p></li>
+<li><p><a class="reference internal" href="#molecular-dipole-moments" id="id9">Molecular dipole moments</a></p></li>
+<li><p><a class="reference internal" href="#analytic-nuclear-gradients" id="id10">Analytic nuclear gradients</a></p></li>
+<li><p><a class="reference internal" href="#vibrational-frequencies" id="id11">Vibrational frequencies</a></p></li>
+<li><p><a class="reference internal" href="#restricted-hartree-fock" id="id12">Restricted Hartree-Fock</a></p>
 <ul>
-<li><p><a class="reference internal" href="#result-dictionary-rhf" id="id8">Result dictionary (RHF)</a></p></li>
-<li><p><a class="reference internal" href="#convergence" id="id9">Convergence</a></p></li>
+<li><p><a class="reference internal" href="#result-dictionary-rhf" id="id13">Result dictionary (RHF)</a></p></li>
+<li><p><a class="reference internal" href="#convergence" id="id14">Convergence</a></p></li>
 </ul>
 </li>
-<li><p><a class="reference internal" href="#unrestricted-hartree-fock-uhf" id="id10">Unrestricted Hartree-Fock (UHF)</a></p>
+<li><p><a class="reference internal" href="#unrestricted-hartree-fock-uhf" id="id15">Unrestricted Hartree-Fock (UHF)</a></p>
 <ul>
-<li><p><a class="reference internal" href="#result-dictionary-uhf" id="id11">Result dictionary (UHF)</a></p></li>
+<li><p><a class="reference internal" href="#result-dictionary-uhf" id="id16">Result dictionary (UHF)</a></p></li>
 </ul>
 </li>
-<li><p><a class="reference internal" href="#custom-basis-sets" id="id12">Custom basis sets</a></p></li>
+<li><p><a class="reference internal" href="#custom-basis-sets" id="id17">Custom basis sets</a></p></li>
 </ul>
 </li>
 </ul>
@@ -128,8 +138,86 @@ treatment of open-shell systems with unpaired electrons.</p>
 <p>Both approaches expose detailed intermediate results, allowing the user to
 inspect orbital coefficients, density matrices, Fock matrices, and energy
 contributions throughout the self-consistent field (SCF) procedure.</p>
+<section id="starting-the-scf-procedure">
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">Starting the SCF procedure</a><a class="headerlink" href="#starting-the-scf-procedure" title="Link to this heading"></a></h2>
+<p>RHF and UHF use a superposition of atomic densities (SAD) by default. PyQInt
+solves a small SCF problem for each neutral atom in its own basis. In an open
+shell it shares the electrons equally among the degenerate orbitals. For
+example, each of nitrogen’s three <span class="math notranslate nohighlight">\(2p\)</span> orbitals carries one electron in
+the atomic guess. PyQInt places these densities in the molecular density
+matrix on the corresponding atomic blocks. In UHF it gives half the density
+to each spin. The first molecular Fock matrix then includes electron
+repulsion, and the first molecular diagonalization fills orbitals according
+to the requested electron count and spin.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">guess=&quot;core&quot;</span></code> to start at zero density. The first Fock matrix is then
+just the kinetic and nuclear attraction matrices. Use the following call to
+reproduce an RHF iteration history from the original core-Hamiltonian start.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">result</span> <span class="o">=</span> <span class="n">HF</span><span class="p">(</span><span class="n">mol</span><span class="p">,</span> <span class="s2">"sto3g"</span><span class="p">)</span><span class="o">.</span><span class="n">rhf</span><span class="p">(</span><span class="n">guess</span><span class="o">=</span><span class="s2">"core"</span><span class="p">,</span> <span class="n">stability</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Explicit <code class="docutils literal notranslate"><span class="pre">orbc_init</span></code> coefficients take precedence over either guess. If a
+custom basis function spans several centers or sits off a nucleus, SAD falls
+back to the core guess. With <code class="docutils literal notranslate"><span class="pre">itermax=0</span></code> the result contains the initial
+density and the energy evaluated with that density.</p>
+</section>
+<section id="packed-two-electron-integrals">
+<h2><a class="toc-backref" href="#id8" role="doc-backlink">Packed two-electron integrals</a><a class="headerlink" href="#packed-two-electron-integrals" title="Link to this heading"></a></h2>
+<p>RHF and UHF can use the unique two-electron integrals directly throughout
+the SCF iterations. Select <code class="docutils literal notranslate"><span class="pre">eri_storage=&quot;packed&quot;</span></code> to reduce memory use.
+The engine can be selected independently.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pyqint</span><span class="w"> </span><span class="kn">import</span> <span class="n">HF</span><span class="p">,</span> <span class="n">MoleculeBuilder</span>
+
+<span class="n">mol</span> <span class="o">=</span> <span class="n">MoleculeBuilder</span><span class="o">.</span><span class="n">from_name</span><span class="p">(</span><span class="s2">"benzene"</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">HF</span><span class="p">(</span><span class="n">mol</span><span class="p">,</span> <span class="s2">"aug-cc-pVDZ"</span><span class="p">,</span> <span class="n">eri_storage</span><span class="o">=</span><span class="s2">"packed"</span><span class="p">,</span> <span class="n">eri_engine</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span><span class="o">.</span><span class="n">rhf</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>Packed results contain a one-dimensional <code class="docutils literal notranslate"><span class="pre">packed_tei</span></code> array in <code class="docutils literal notranslate"><span class="pre">teindex</span></code>
+order and set <code class="docutils literal notranslate"><span class="pre">tetensor</span></code> to <code class="docutils literal notranslate"><span class="pre">None</span></code>. By default, <code class="docutils literal notranslate"><span class="pre">eri_storage=&quot;dense&quot;</span></code>
+returns the four-dimensional tensor under <code class="docutils literal notranslate"><span class="pre">tetensor</span></code>.</p>
+</section>
+<section id="molecular-dipole-moments">
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">Molecular dipole moments</a><a class="headerlink" href="#molecular-dipole-moments" title="Link to this heading"></a></h2>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">calc_dipole=True</span></code> to <code class="docutils literal notranslate"><span class="pre">rhf()</span></code> or <code class="docutils literal notranslate"><span class="pre">uhf()</span></code> to include the molecular
+dipole under <code class="docutils literal notranslate"><span class="pre">result[&quot;dipole&quot;]</span></code>. The three Cartesian components are in
+debye and include the nuclear and electronic contributions. Use
+<code class="docutils literal notranslate"><span class="pre">dipole_origin</span></code> to specify the origin in bohr. For a charged system, the
+dipole depends on that origin.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">mol</span> <span class="o">=</span> <span class="n">MoleculeBuilder</span><span class="o">.</span><span class="n">from_name</span><span class="p">(</span><span class="s2">"h2o"</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">HF</span><span class="p">(</span><span class="n">mol</span><span class="p">,</span> <span class="s2">"sto3g"</span><span class="p">)</span><span class="o">.</span><span class="n">rhf</span><span class="p">(</span><span class="n">calc_dipole</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"dipole"</span><span class="p">])</span>
+</pre></div>
+</div>
+</section>
+<section id="analytic-nuclear-gradients">
+<h2><a class="toc-backref" href="#id10" role="doc-backlink">Analytic nuclear gradients</a><a class="headerlink" href="#analytic-nuclear-gradients" title="Link to this heading"></a></h2>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">calc_forces=True</span></code> to <code class="docutils literal notranslate"><span class="pre">rhf()</span></code> or <code class="docutils literal notranslate"><span class="pre">uhf()</span></code> to include the analytic
+nuclear energy gradient under <code class="docutils literal notranslate"><span class="pre">result[&quot;forces&quot;]</span></code> in hartree/bohr. The
+physical force is <code class="docutils literal notranslate"><span class="pre">-result[&quot;forces&quot;]</span></code>. For example, a UHF doublet gradient
+can be obtained with <code class="docutils literal notranslate"><span class="pre">hf.uhf(multiplicity=2,</span> <span class="pre">calc_forces=True)</span></code>.</p>
+</section>
+<section id="vibrational-frequencies">
+<h2><a class="toc-backref" href="#id11" role="doc-backlink">Vibrational frequencies</a><a class="headerlink" href="#vibrational-frequencies" title="Link to this heading"></a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">HF.vibrational_frequencies()</span></code> at a stationary geometry to obtain
+harmonic frequencies. The method defaults to RHF. Supply <code class="docutils literal notranslate"><span class="pre">multiplicity</span></code>
+to select UHF, for example <code class="docutils literal notranslate"><span class="pre">hf.vibrational_frequencies(multiplicity=2)</span></code> for
+a doublet. The method computes central differences of analytic gradients
+and projects out rigid translations and rotations. It performs two
+displaced gradient calculations per Cartesian coordinate.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">analysis</span> <span class="o">=</span> <span class="n">HF</span><span class="p">(</span><span class="n">optimized_mol</span><span class="p">,</span> <span class="s2">"sto3g"</span><span class="p">,</span> <span class="n">eri_storage</span><span class="o">=</span><span class="s2">"packed"</span><span class="p">)</span><span class="o">.</span><span class="n">vibrational_frequencies</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">analysis</span><span class="p">[</span><span class="s2">"frequencies"</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>The result includes signed <code class="docutils literal notranslate"><span class="pre">frequencies</span></code> in cm⁻¹, with
+negative values denoting imaginary modes, normalized Cartesian
+<code class="docutils literal notranslate"><span class="pre">normal_modes</span></code> with shape <code class="docutils literal notranslate"><span class="pre">(modes,</span> <span class="pre">atoms,</span> <span class="pre">3)</span></code>, the Cartesian <code class="docutils literal notranslate"><span class="pre">hessian</span></code>
+in hartree/bohr², and the <code class="docutils literal notranslate"><span class="pre">masses</span></code> used for mass weighting. Pass <code class="docutils literal notranslate"><span class="pre">masses</span></code>
+in unified atomic mass units for isotope substitutions, or <code class="docutils literal notranslate"><span class="pre">step</span></code> to
+override the default displacement of 0.001 bohr. For custom CGFs, every
+primitive follows its associated nucleus with its exponent and coefficient
+held fixed.</p>
+</section>
 <section id="restricted-hartree-fock">
-<h2><a class="toc-backref" href="#id7" role="doc-backlink">Restricted Hartree-Fock</a><a class="headerlink" href="#restricted-hartree-fock" title="Link to this heading"></a></h2>
+<h2><a class="toc-backref" href="#id12" role="doc-backlink">Restricted Hartree-Fock</a><a class="headerlink" href="#restricted-hartree-fock" title="Link to this heading"></a></h2>
 <p>Below, an example of an <strong>restricted</strong> Hartree-Fock calculation is given.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pyqint</span><span class="w"> </span><span class="kn">import</span> <span class="n">PyQInt</span><span class="p">,</span> <span class="n">MoleculeBuilder</span><span class="p">,</span> <span class="n">HF</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -203,7 +291,7 @@ rapid generation of grids of molecular orbital contour plots with minimal
 boilerplate code.</p>
 </div>
 <section id="result-dictionary-rhf">
-<h3><a class="toc-backref" href="#id8" role="doc-backlink">Result dictionary (RHF)</a><a class="headerlink" href="#result-dictionary-rhf" title="Link to this heading"></a></h3>
+<h3><a class="toc-backref" href="#id13" role="doc-backlink">Result dictionary (RHF)</a><a class="headerlink" href="#result-dictionary-rhf" title="Link to this heading"></a></h3>
 <p>The result of a Hartree-Fock calculation is captured inside a dictionary
 object. This dictionary objects contains the following keys</p>
 <table class="docutils align-default" id="id2">
@@ -224,77 +312,88 @@ object. This dictionary objects contains the following keys</p>
 <tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">converged</span></code></p></td>
 <td><p>Whether the convergence criteria were met</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">niter</span></code></p></td>
-<td><p>Number of SCF iterations</p></td>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">stable</span></code></p></td>
+<td><p>Whether the converged result is stable to real RHF orbital rotations.
+<code class="docutils literal notranslate"><span class="pre">None</span></code> if the stability check was disabled or could not be completed.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">nuclei</span></code></p></td>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">stability_eigenvalue</span></code></p></td>
+<td><p>Lowest eigenvalue of the RHF stability matrix <span class="math notranslate nohighlight">\(A + B\)</span>, in hartree.
+<code class="docutils literal notranslate"><span class="pre">None</span></code> when no eigenvalue was computed.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">stability_restarts</span></code></p></td>
+<td><p>Number of SCF restarts used to follow unstable orbital rotations</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">niter</span></code></p></td>
+<td><p>Total number of SCF iterations across all attempts</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">nuclei</span></code></p></td>
 <td><p>List of elements and their position in Bohr units</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">cgfs</span></code></p></td>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">cgfs</span></code></p></td>
 <td><p>List of contracted Gaussian functional objects</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">energies</span></code></p></td>
-<td><p>List of energies during the self-convergence procedure</p></td>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">energies</span></code></p></td>
+<td><p>Energies during SCF, including any stability restarts</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">orbe</span></code></p></td>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">orbe</span></code></p></td>
 <td><p>Orbital energies (converged) (array of M elements)</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">orbc</span></code></p></td>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">orbc</span></code></p></td>
 <td><p>Orbital coefficients (converged) (matrix of N x M elements)</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">density</span></code></p></td>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">density</span></code></p></td>
 <td><p>Density matrix <span class="math notranslate nohighlight">\(\mathbf{P}\)</span></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">fock</span></code></p></td>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">fock</span></code></p></td>
 <td><p>Fock matrix <span class="math notranslate nohighlight">\(\mathbf{F}\)</span></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">transform</span></code></p></td>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">transform</span></code></p></td>
 <td><p>Unitary transformation matrix <span class="math notranslate nohighlight">\(\mathbf{X}\)</span></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">overlap</span></code></p></td>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">overlap</span></code></p></td>
 <td><p>Overlap matrix <span class="math notranslate nohighlight">\(\mathbf{S}\)</span></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">kinetic</span></code></p></td>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">kinetic</span></code></p></td>
 <td><p>Kinetic energy matrix <span class="math notranslate nohighlight">\(\mathbf{T}\)</span></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">nuclear</span></code></p></td>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">nuclear</span></code></p></td>
 <td><p>Nuclear attraction matrix <span class="math notranslate nohighlight">\(\mathbf{V}\)</span></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">hcore</span></code></p></td>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">hcore</span></code></p></td>
 <td><p>Core Hamiltonian matrix <span class="math notranslate nohighlight">\(\mathbf{H_\textrm{core}}\)</span></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">tetensor</span></code></p></td>
-<td><p>Two-electron tensor object <span class="math notranslate nohighlight">\((i,j,k,l)\)</span></p></td>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">tetensor</span></code></p></td>
+<td><p>Two-electron tensor <span class="math notranslate nohighlight">\((i,j,k,l)\)</span>, or <code class="code docutils literal notranslate"><span class="pre">None</span></code> in packed mode</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">time_stats</span></code></p></td>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">time_stats</span></code></p></td>
 <td><p>Time statistics object</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">ecore</span></code></p></td>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">ecore</span></code></p></td>
 <td><p>Sum of kinetic and nuclear attraction energy</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">ekin</span></code></p></td>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">ekin</span></code></p></td>
 <td><p>Total kinetic energy</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">enuc</span></code></p></td>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">enuc</span></code></p></td>
 <td><p>Total nuclear attraction energy</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">erep</span></code></p></td>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">erep</span></code></p></td>
 <td><p>Total electron-electron repulsion energy</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">ex</span></code></p></td>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">ex</span></code></p></td>
 <td><p>Total exchange energy</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">enucrep</span></code></p></td>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">enucrep</span></code></p></td>
 <td><p>Electrostatic repulsion energy of the nuclei</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">nelec</span></code></p></td>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">nelec</span></code></p></td>
 <td><p>Total number of electrons</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">mol</span></code></p></td>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">mol</span></code></p></td>
 <td><p>Molecule class</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">forces</span></code></p></td>
-<td><p>Forces on the atoms (if calculated, else <code class="code docutils literal notranslate"><span class="pre">None</span></code>)</p></td>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">forces</span></code></p></td>
+<td><p>Nuclear energy gradient (if calculated, else <code class="code docutils literal notranslate"><span class="pre">None</span></code>)</p></td>
 </tr>
 </tbody>
 </table>
@@ -338,7 +437,7 @@ Hartree-Fock calculation.</p>
 </div>
 </section>
 <section id="convergence">
-<h3><a class="toc-backref" href="#id9" role="doc-backlink">Convergence</a><a class="headerlink" href="#convergence" title="Link to this heading"></a></h3>
+<h3><a class="toc-backref" href="#id14" role="doc-backlink">Convergence</a><a class="headerlink" href="#convergence" title="Link to this heading"></a></h3>
 <p>The self-consistent field procedure is considered converged when, between two
 subsequent iterations, the total energy changes by less than <code class="code docutils literal notranslate"><span class="pre">tolerance</span></code>
 (default <span class="math notranslate nohighlight">\(10^{-9}\)</span> Ht) <strong>and</strong> the largest element of the commutator
@@ -350,6 +449,14 @@ also the error vector used by the DIIS procedure.</p>
 <p>When these criteria are not met within <code class="code docutils literal notranslate"><span class="pre">itermax</span></code> iterations (default 100),
 a <code class="code docutils literal notranslate"><span class="pre">RuntimeWarning</span></code> is issued. The <code class="code docutils literal notranslate"><span class="pre">converged</span></code> entry of the result
 dictionary reports the outcome and <code class="code docutils literal notranslate"><span class="pre">niter</span></code> the number of iterations used.</p>
+<p>After convergence, RHF checks whether a real rotation between occupied and
+virtual orbitals can lower the energy. An eigenvalue below <span class="math notranslate nohighlight">\(-10^{-5}\)</span> Ht
+indicates an instability. RHF follows that mode and starts a fresh SCF attempt
+using the same <code class="docutils literal notranslate"><span class="pre">itermax</span></code> limit. It allows up to three restarts by default and
+issues a <code class="docutils literal notranslate"><span class="pre">RuntimeWarning</span></code> if the final state is still unstable. Set
+<code class="docutils literal notranslate"><span class="pre">stability_max_restarts=0</span></code> to diagnose without restarting or
+<code class="docutils literal notranslate"><span class="pre">stability=False</span></code> to skip the check. The check is local to real restricted
+determinants. UHF does not perform this check.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">res</span> <span class="o">=</span> <span class="n">HF</span><span class="p">(</span><span class="n">mol</span><span class="p">,</span> <span class="s1">'sto3g'</span><span class="p">)</span><span class="o">.</span><span class="n">rhf</span><span class="p">()</span>
 <span class="k">if</span> <span class="ow">not</span> <span class="n">res</span><span class="p">[</span><span class="s1">'converged'</span><span class="p">]:</span>
     <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s1">'SCF did not converge'</span><span class="p">)</span>
@@ -366,7 +473,7 @@ systems are treated with <code class="code docutils literal notranslate"><span c
 </section>
 </section>
 <section id="unrestricted-hartree-fock-uhf">
-<h2><a class="toc-backref" href="#id10" role="doc-backlink">Unrestricted Hartree-Fock (UHF)</a><a class="headerlink" href="#unrestricted-hartree-fock-uhf" title="Link to this heading"></a></h2>
+<h2><a class="toc-backref" href="#id15" role="doc-backlink">Unrestricted Hartree-Fock (UHF)</a><a class="headerlink" href="#unrestricted-hartree-fock-uhf" title="Link to this heading"></a></h2>
 <p>For systems containing unpaired electrons, such as radicals or atoms with open
 shells, the restricted Hartree-Fock approximation is no longer appropriate.
 In such cases, <strong class="program">PyQInt</strong> provides an <strong>unrestricted Hartree-Fock (UHF)</strong>
@@ -399,7 +506,7 @@ bond length of 2.039 Bohr.</p>
 </pre></div>
 </div>
 <section id="result-dictionary-uhf">
-<h3><a class="toc-backref" href="#id11" role="doc-backlink">Result dictionary (UHF)</a><a class="headerlink" href="#result-dictionary-uhf" title="Link to this heading"></a></h3>
+<h3><a class="toc-backref" href="#id16" role="doc-backlink">Result dictionary (UHF)</a><a class="headerlink" href="#result-dictionary-uhf" title="Link to this heading"></a></h3>
 <p>The result of an unrestricted Hartree-Fock (UHF) calculation is likewise captured
 inside a dictionary object. Compared to restricted Hartree-Fock, the UHF result
 dictionary contains <strong>spin-resolved quantities</strong>, reflecting the fact that
@@ -479,10 +586,13 @@ different spatial orbitals are used for spin-up (<span class="math notranslate n
 <td><p>Core Hamiltonian matrix <span class="math notranslate nohighlight">\(\mathbf{H_{\textrm{core}}}\)</span></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">tetensor</span></code></p></td>
-<td><p>Two-electron integral tensor <span class="math notranslate nohighlight">\((i,j,k,l)\)</span></p></td>
+<td><p>Two-electron integral tensor <span class="math notranslate nohighlight">\((i,j,k,l)\)</span>, or <code class="code docutils literal notranslate"><span class="pre">None</span></code> in packed mode</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">time_stats</span></code></p></td>
 <td><p>Time statistics object</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">forces</span></code></p></td>
+<td><p>Nuclear energy gradient (if calculated, else <code class="code docutils literal notranslate"><span class="pre">None</span></code>)</p></td>
 </tr>
 </tbody>
 </table>
@@ -572,16 +682,14 @@ electrons: an even number of electrons requires an odd multiplicity and vice
 versa. Otherwise, a <code class="code docutils literal notranslate"><span class="pre">ValueError</span></code> is raised.</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
-<p>The UHF procedure starts from the core Hamiltonian guess. For some
-open-shell systems, e.g. triplet O<sub>2</sub>, this guess may lead to a
-self-consistent solution which is not the ground state. Comparing the
-result with a calculation started from different initial orbitals (via the
-<code class="code docutils literal notranslate"><span class="pre">orbc_init</span></code> argument) is advised in such cases.</p>
+<p>UHF can converge to different self-consistent solutions for the same spin
+multiplicity. For open-shell systems such as triplet O<sub>2</sub>, compare
+energies from different initial orbitals supplied via <code class="docutils literal notranslate"><span class="pre">orbc_init</span></code>.</p>
 </div>
 </section>
 </section>
 <section id="custom-basis-sets">
-<h2><a class="toc-backref" href="#id12" role="doc-backlink">Custom basis sets</a><a class="headerlink" href="#custom-basis-sets" title="Link to this heading"></a></h2>
+<h2><a class="toc-backref" href="#id17" role="doc-backlink">Custom basis sets</a><a class="headerlink" href="#custom-basis-sets" title="Link to this heading"></a></h2>
 <p>Besides the basis sets offered by <strong class="program">PyQInt</strong>, one can also use a custom
 basis set defined by the user. The <code class="code docutils literal notranslate"><span class="pre">rhf</span></code> routine accepts either a basis set
 for its <code class="code docutils literal notranslate"><span class="pre">basis</span></code> argument, or alternatively a list of <code class="code docutils literal notranslate"><span class="pre">cgf</span></code> objects.

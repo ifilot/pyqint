@@ -54,7 +54,7 @@
 <li class="toctree-l1"><a class="reference internal" href="electronic_structure_calculations.html">Electronic structure calculations</a></li>
 <li class="toctree-l1"><a class="reference internal" href="molecular_orbital_diagrams.html">Molecular Orbital Diagrams</a></li>
 <li class="toctree-l1"><a class="reference internal" href="orbital_visualization.html">Orbital visualization</a></li>
-<li class="toctree-l1"><a class="reference internal" href="orbital_localization.html">Orbital localization: Foster-Boys</a></li>
+<li class="toctree-l1"><a class="reference internal" href="orbital_localization.html">Orbital localization: Foster-Boys and Pipek-Mezey</a></li>
 <li class="toctree-l1"><a class="reference internal" href="matrix_visualization.html">Matrix visualization</a></li>
 <li class="toctree-l1"><a class="reference internal" href="geometry_optimization.html">Geometry optimization</a></li>
 <li class="toctree-l1"><a class="reference internal" href="population_analysis.html">Population Analysis</a></li>
@@ -186,6 +186,11 @@ requests are ideally submitted via the <a class="reference external" href="https
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="electronic_structure_calculations.html">Electronic structure calculations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="electronic_structure_calculations.html#starting-the-scf-procedure">Starting the SCF procedure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="electronic_structure_calculations.html#packed-two-electron-integrals">Packed two-electron integrals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="electronic_structure_calculations.html#molecular-dipole-moments">Molecular dipole moments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="electronic_structure_calculations.html#analytic-nuclear-gradients">Analytic nuclear gradients</a></li>
+<li class="toctree-l2"><a class="reference internal" href="electronic_structure_calculations.html#vibrational-frequencies">Vibrational frequencies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="electronic_structure_calculations.html#restricted-hartree-fock">Restricted Hartree-Fock</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="electronic_structure_calculations.html#result-dictionary-rhf">Result dictionary (RHF)</a></li>
 <li class="toctree-l3"><a class="reference internal" href="electronic_structure_calculations.html#convergence">Convergence</a></li>
@@ -216,11 +221,16 @@ requests are ideally submitted via the <a class="reference external" href="https
 <li class="toctree-l2"><a class="reference internal" href="orbital_visualization.html#constructing-abo-files">Constructing ABO files</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="orbital_localization.html">Orbital localization: Foster-Boys</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="orbital_localization.html">Orbital localization: Foster-Boys and Pipek-Mezey</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="orbital_localization.html#background-of-fb">Background of FB</a></li>
 <li class="toctree-l2"><a class="reference internal" href="orbital_localization.html#procedure-of-fb">Procedure of FB</a></li>
 <li class="toctree-l2"><a class="reference internal" href="orbital_localization.html#foster-boys-output-object">Foster-Boys output object</a></li>
 <li class="toctree-l2"><a class="reference internal" href="orbital_localization.html#unrestricted-hartree-fock">Unrestricted Hartree-Fock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="orbital_localization.html#pipek-mezey">Pipek-Mezey</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="orbital_localization.html#background-of-pm">Background of PM</a></li>
+<li class="toctree-l3"><a class="reference internal" href="orbital_localization.html#procedure-of-pm">Procedure of PM</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="matrix_visualization.html">Matrix visualization</a><ul>
@@ -256,6 +266,7 @@ requests are ideally submitted via the <a class="reference external" href="https
 </li>
 <li class="toctree-l1"><a class="reference internal" href="symmetry_adapted_basis.html">Symmetry-adapted basis sets</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="symmetry_adapted_basis.html#why-do-this">Why do this?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="symmetry_adapted_basis.html#building-salcs-from-an-ao-basis">Building SALCs from an AO basis</a></li>
 <li class="toctree-l2"><a class="reference internal" href="symmetry_adapted_basis.html#ethylene-example">Ethylene example</a></li>
 <li class="toctree-l2"><a class="reference internal" href="symmetry_adapted_basis.html#results-for-ethylene">Results for ethylene</a></li>
 </ul>
@@ -277,6 +288,7 @@ requests are ideally submitted via the <a class="reference external" href="https
 <li class="toctree-l2"><a class="reference internal" href="integrator.html#overview">Overview</a></li>
 <li class="toctree-l2"><a class="reference internal" href="integrator.html#creating-an-integrator">Creating an Integrator</a></li>
 <li class="toctree-l2"><a class="reference internal" href="integrator.html#typical-usage">Typical Usage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="integrator.html#memory-preflight">Memory preflight</a></li>
 <li class="toctree-l2"><a class="reference internal" href="integrator.html#parallel-execution">Parallel Execution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="integrator.html#build-information">Build Information</a></li>
 <li class="toctree-l2"><a class="reference internal" href="integrator.html#grid-based-evaluation">Grid-Based Evaluation</a></li>

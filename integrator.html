@@ -55,7 +55,7 @@
 <li class="toctree-l1"><a class="reference internal" href="electronic_structure_calculations.html">Electronic structure calculations</a></li>
 <li class="toctree-l1"><a class="reference internal" href="molecular_orbital_diagrams.html">Molecular Orbital Diagrams</a></li>
 <li class="toctree-l1"><a class="reference internal" href="orbital_visualization.html">Orbital visualization</a></li>
-<li class="toctree-l1"><a class="reference internal" href="orbital_localization.html">Orbital localization: Foster-Boys</a></li>
+<li class="toctree-l1"><a class="reference internal" href="orbital_localization.html">Orbital localization: Foster-Boys and Pipek-Mezey</a></li>
 <li class="toctree-l1"><a class="reference internal" href="matrix_visualization.html">Matrix visualization</a></li>
 <li class="toctree-l1"><a class="reference internal" href="geometry_optimization.html">Geometry optimization</a></li>
 <li class="toctree-l1"><a class="reference internal" href="population_analysis.html">Population Analysis</a></li>
@@ -65,6 +65,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#overview">Overview</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#creating-an-integrator">Creating an Integrator</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#typical-usage">Typical Usage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#memory-preflight">Memory preflight</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#parallel-execution">Parallel Execution</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#build-information">Build Information</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#grid-based-evaluation">Grid-Based Evaluation</a></li>
@@ -129,6 +130,28 @@ and the maximum order of the Boys function:</p>
 <p>The parameters control internal cache sizes and directly affect both memory
 usage and performance. Reusing a single integrator instance is recommended
 when evaluating many integrals.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">eri_engine</span></code> keyword selects the electron-repulsion kernel for primitive
+integrals, contracted integrals, batch builds, and their geometric derivatives.
+The default is <code class="docutils literal notranslate"><span class="pre">&quot;hellsing&quot;</span></code> (cached Hellsing). Use <code class="docutils literal notranslate"><span class="pre">&quot;rys&quot;</span></code> to opt into Rys
+quadrature. The reference variants are <code class="docutils literal notranslate"><span class="pre">&quot;hellsing_direct&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;huzinaga&quot;</span></code> (block Boys functions), and <code class="docutils literal notranslate"><span class="pre">&quot;huzinaga_scalar&quot;</span></code>.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">eri_engine=&quot;auto&quot;</span></code> to opt into the ERI orchestrator. It records primitive
+counts and verifies shared centers from the primitive coordinates once per
+basis build. Batch ERI builds reuse prepared Gaussian products for eligible
+Hellsing quartets. For verified Cartesian contractions, the orchestrator
+skips odd-parity integrals when all four centers lie on the same Cartesian
+reflection plane. It selects Rys for (ss|ss), for sufficiently large batches
+of s/p shell components, and for quartets with all functions d-type or higher
+along the same Cartesian axis. Verified shell components share roots,
+weights, and axis recurrences.
+Geometric derivatives and standalone ERIs use cached Hellsing in automatic
+mode.</p>
+<p>Call <code class="docutils literal notranslate"><span class="pre">build_tei_openmp(cgfs,</span> <span class="pre">profile=True)</span></code> to get the tensor and a dictionary
+with times in seconds for pair setup, quartet planning, integral evaluation,
+dense tensor assembly, and NumPy conversion, along with the route counts.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">qint</span> <span class="o">=</span> <span class="n">PyQInt</span><span class="p">(</span><span class="n">eri_engine</span><span class="o">=</span><span class="s2">"rys"</span><span class="p">)</span>
+</pre></div>
+</div>
 </section>
 <section id="typical-usage">
 <h2>Typical Usage<a class="headerlink" href="#typical-usage" title="Link to this heading"></a></h2>
@@ -138,6 +161,9 @@ when evaluating many integrals.</p>
 <span class="n">V</span> <span class="o">=</span> <span class="n">qint</span><span class="o">.</span><span class="n">nuclear</span><span class="p">(</span><span class="n">cgf1</span><span class="p">,</span> <span class="n">cgf2</span><span class="p">,</span> <span class="n">rc</span><span class="p">,</span> <span class="n">zc</span><span class="p">)</span>
 </pre></div>
 </div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">qint.build_dipole_openmp(cgfs,</span> <span class="pre">origin=(0.0,</span> <span class="pre">0.0,</span> <span class="pre">0.0))</span></code> for the
+three Cartesian position integral matrices in bohr. The returned array
+has shape <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">N,</span> <span class="pre">N)</span></code>.</p>
 <p>Two-electron integrals can be computed either individually or in batches:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">eri</span> <span class="o">=</span> <span class="n">qint</span><span class="o">.</span><span class="n">repulsion</span><span class="p">(</span><span class="n">cgf1</span><span class="p">,</span> <span class="n">cgf2</span><span class="p">,</span> <span class="n">cgf3</span><span class="p">,</span> <span class="n">cgf4</span><span class="p">)</span>
 </pre></div>
@@ -147,6 +173,31 @@ build full matrices and tensors in a single call using OpenMP:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">S</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span> <span class="n">tei</span> <span class="o">=</span> <span class="n">qint</span><span class="o">.</span><span class="n">build_integrals_openmp</span><span class="p">(</span><span class="n">cgfs</span><span class="p">,</span> <span class="n">nuclei</span><span class="p">)</span>
 </pre></div>
 </div>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">packed=True</span></code> to <code class="docutils literal notranslate"><span class="pre">build_integrals_openmp</span></code> or <code class="docutils literal notranslate"><span class="pre">build_tei_openmp</span></code>
+to obtain only the unique ERIs. The result is a one-dimensional array in
+<code class="docutils literal notranslate"><span class="pre">teindex</span></code> order. For example, <code class="docutils literal notranslate"><span class="pre">tei[qint.teindex(i,</span> <span class="pre">j,</span> <span class="pre">k,</span> <span class="pre">l)]</span></code> returns
+the integral <code class="docutils literal notranslate"><span class="pre">(ij|kl)</span></code> for any ordering of the four indices.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">tei</span> <span class="o">=</span> <span class="n">qint</span><span class="o">.</span><span class="n">build_tei_openmp</span><span class="p">(</span><span class="n">cgfs</span><span class="p">,</span> <span class="n">packed</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">J</span><span class="p">,</span> <span class="n">K</span> <span class="o">=</span> <span class="n">qint</span><span class="o">.</span><span class="n">contract_packed_tei</span><span class="p">(</span><span class="n">tei</span><span class="p">,</span> <span class="n">density</span><span class="p">)</span>
+<span class="n">J</span><span class="p">,</span> <span class="n">Ka</span><span class="p">,</span> <span class="n">Kb</span> <span class="o">=</span> <span class="n">qint</span><span class="o">.</span><span class="n">contract_packed_tei</span><span class="p">(</span><span class="n">tei</span><span class="p">,</span> <span class="n">density_alpha</span><span class="p">,</span> <span class="n">density_beta</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>With two spin densities, the Coulomb matrix uses their sum and each
+exchange matrix uses its corresponding spin density.</p>
+</section>
+<section id="memory-preflight">
+<h2>Memory preflight<a class="headerlink" href="#memory-preflight" title="Link to this heading"></a></h2>
+<p>Bulk ERI and geometric derivative builds check their expected memory use
+against currently available RAM. On Linux, the check also considers readable
+cgroup limits. It accounts for a process address-space limit where available.
+If the estimate exceeds the available memory, PyQInt raises <code class="docutils literal notranslate"><span class="pre">MemoryError</span></code>
+with the estimated requirement. Automatic ERI routing also checks its
+workspace as the quartet plan grows.</p>
+<p>The check uses a snapshot of available memory. When no memory figures are
+available, the build proceeds using the system allocator. Selecting packed
+storage reduces the ERI memory requirement for energy calculations.
+Hartree–Fock jobs that request forces also check their derivative workspace
+before SCF.</p>
 </section>
 <section id="parallel-execution">
 <h2>Parallel Execution<a class="headerlink" href="#parallel-execution" title="Link to this heading"></a></h2>
