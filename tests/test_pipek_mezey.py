@@ -99,6 +99,10 @@ class TestPipekMezey(unittest.TestCase):
         res = self._n2()
         nocc = res['nelec'] // 2
         S = res['overlap']
+        # Reordering input virtuals leaves the occupied state unchanged and
+        # makes an accidental energy sort observable even without degeneracy.
+        res['orbc'][:, nocc:] = res['orbc'][:, nocc:][:, ::-1].copy()
+        res['orbe'][nocc:] = res['orbe'][nocc:][::-1].copy()
 
         for population in ('mulliken', 'lowdin'):
             res_pm = PipekMezey(res, population=population,
@@ -108,9 +112,8 @@ class TestPipekMezey(unittest.TestCase):
                                            decimal=8)
             P = 2.0 * C[:, :nocc] @ C[:, :nocc].T
             np.testing.assert_almost_equal(P, res['density'], decimal=8)
-            np.testing.assert_almost_equal(np.abs(C[:, nocc:]),
-                                           np.abs(res['orbc'][:, nocc:]),
-                                           decimal=8)
+            np.testing.assert_array_equal(C[:, nocc:], res['orbc'][:, nocc:])
+            np.testing.assert_allclose(res_pm['orbe'][nocc:], res['orbe'][nocc:], atol=1e-8)
             self.assertGreater(res_pm['pmfinal'], res_pm['pmstart'])
 
     def testCH4(self):
