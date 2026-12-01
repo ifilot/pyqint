@@ -17,7 +17,7 @@
 requires = [
     "Cython",
     "numpy",
-    "meson-python>=0.15",
+    "meson-python>=0.18",
     "pybind11>=2.11",
 
     # Required only for Windows wheels when building with MinGW.
@@ -46,7 +46,8 @@ name = "pyqint"
 version = "1.6.0"
 description = "Python package for evaluating integrals of Gaussian type orbitals"
 readme = "README.md"
-license = { text = "GPL-3.0-only" }
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
 authors = [
     { name = "Ivo Filot", email = "ivo@ivofilot.nl" }
 ]

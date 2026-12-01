@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from pyqint import CGF, HF, MoleculeBuilder, PyQInt, SALCBasis, build_salcs
+from pyqint import CGF, HF, MoleculeBuilder, PipekMezey, PopulationAnalysis, PyQInt, SALCBasis, build_salcs
 
 
 class TestSALCs(unittest.TestCase):
@@ -31,6 +31,15 @@ class TestSALCs(unittest.TestCase):
         self.assertTrue(ao_hf["converged"] and salc_hf["converged"])
         self.assertAlmostEqual(salc_hf["energy"], ao_hf["energy"], places=12)
         np.testing.assert_allclose(salc_hf["forces"], ao_hf["forces"], atol=1e-11)
+
+    def test_atom_resolved_analyses_reject_multicenter_h2(self):
+        mol = MoleculeBuilder.from_name("h2")
+        aos, _ = mol.build_basis("sto3g")
+        basis = build_salcs(aos, [[1, 1], [1, -1]])
+        result = HF(mol, basis.cgfs).rhf()
+        for analysis in (PopulationAnalysis, PipekMezey):
+            with self.subTest(analysis=analysis), self.assertRaisesRegex(ValueError, "atom-centered basis"):
+                analysis(result)
 
     def test_rectangular_transform_uses_normalized_source_cgfs(self):
         left = CGF([0., 0., -1.])

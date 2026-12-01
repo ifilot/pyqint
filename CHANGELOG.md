@@ -8,10 +8,19 @@ Entries for versions before 1.5.0 were reconstructed from the release notes and
 pull requests on GitHub. Versions before 1.0.0 are not covered; see the
 [git history](https://github.com/ifilot/pyqint/commits/master) for those.
 
-## 1.6.0 - Unreleased
+## 1.6.0 - 2026-12-01
 
 ### Added
 
+- `PipekMezey` localizes the occupied orbitals by maximizing the sum of the
+  squared atomic populations of the orbitals (Mulliken, or Löwdin via
+  `population='lowdin'`), with analytic 2x2 rotations. It mirrors the
+  interface of `FosterBoys` (RHF and UHF; `run(nr_runners)`) and reports the
+  functional as `pmstart` and `pmfinal`. Unlike Foster-Boys, it keeps the
+  sigma and pi bonds of a polar multiple bond (e.g. CO) separate; for a
+  homonuclear bond, the functional is flat with respect to sigma/pi mixing.
+  `frozen_core=True` leaves the core orbitals untouched, which avoids
+  arbitrary mixtures of core orbitals and lone pairs.
 - `build_salcs` constructs normalized CGFs from a matrix of AO coefficients.
   It preserves primitive centers and returns the effective normalized
   transformation and optional labels alongside CGFs ready for `HF`.
@@ -83,6 +92,24 @@ pull requests on GitHub. Versions before 1.0.0 are not covered; see the
 
 ### Fixed
 
+- Population analysis and Pipek–Mezey localization require primitives on a
+  single nucleus per basis function. Both handle roundoff in the Löwdin
+  overlap square root for linearly dependent bases.
+- Population analysis raises a `ValueError` for basis functions that are not
+  centered on a nucleus (floating or bond-centered functions). Such functions
+  were previously left out without notice, so that the atomic populations did
+  not add up to the number of electrons.
+- `FosterBoys` only reorders the localized occupied orbitals by energy and
+  returns the virtual orbitals in the order in which they were supplied.
+- Binary wheels include the project license.
+- MOBI (`PopulationAnalysis.mobi`) used the density matrix in the
+  non-orthogonal atomic orbital basis without the overlap matrix, so the sum
+  over the occupied orbitals was not a bond index (e.g. 1.86 instead of 3 for
+  N2 in STO-3G) and depended erratically on the basis set. MOBI now resolves
+  the Mayer bond index by default; `method='lowdin'` resolves the Wiberg bond
+  index in the Löwdin-orthogonalized basis (the molecular analogue of COBI).
+  Both are available for UHF results, where the alpha and beta contributions
+  sum to the open-shell bond index. MOBI values change for all molecules.
 - Contracted `repulsion` and `repulsion_deriv` now preserve the individual
   primitive centers of the third and fourth arguments.
 - Analytic overlap, kinetic, nuclear attraction, and ERI derivatives now
