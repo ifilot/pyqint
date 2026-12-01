@@ -31,6 +31,14 @@ techniques are implemented:
 Both methods operate on the one-particle density matrix expressed in a
 localized atomic orbital basis.
 
+.. note::
+
+    Every basis function has to be centered on exactly one nucleus.
+    :code:`PopulationAnalysis` raises a :code:`ValueError` for multicenter
+    functions (such as symmetry-adapted combinations spanning several atoms)
+    and for floating or bond-centered functions, because their electrons
+    cannot be assigned to an atom.
+
 Mulliken Population Analysis
 ****************************
 

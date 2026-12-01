@@ -1,5 +1,5 @@
 import unittest
-from pyqint import Molecule, HF, PopulationAnalysis, MoleculeBuilder, PipekMezey
+from pyqint import Molecule, HF, PopulationAnalysis, MoleculeBuilder, PipekMezey, CGF
 import numpy as np
 
 class TestMOPA(unittest.TestCase):
@@ -29,6 +29,16 @@ class TestMOPA(unittest.TestCase):
             PopulationAnalysis(result).lowdin(0)
         with self.assertRaisesRegex(ValueError, "positive semidefinite"):
             PipekMezey(result, population="lowdin")
+
+    def test_floating_basis_function_is_rejected(self):
+        mol = MoleculeBuilder.from_name("h2")
+        aos, _ = mol.build_basis("sto3g")
+        floating = CGF([0., 0., 0.])
+        floating.add_gto(1., 0.8, 0, 0, 0)
+        result = HF(mol, aos + [floating]).rhf()
+        for analysis in (PopulationAnalysis, PipekMezey):
+            with self.subTest(analysis=analysis), self.assertRaisesRegex(ValueError, "exactly one nucleus"):
+                analysis(result)
 
     def test_population_analysis_CO(self):
         """

@@ -166,10 +166,11 @@ class TestPipekMezey(unittest.TestCase):
         res_pm = PipekMezey(res, frozen_core=True, seed=0).run(nr_runners=2)
 
         self.assertEqual(res_pm['ncore'], 2)
-        np.testing.assert_almost_equal(res_pm['orbe'][:2], res['orbe'][:2],
-                                       decimal=5)
-        np.testing.assert_almost_equal(np.abs(res_pm['orbc'][:, :2]),
-                                       np.abs(res['orbc'][:, :2]), decimal=8)
+        np.testing.assert_allclose(res_pm['orbe'][:2], res['orbe'][:2],
+                                   atol=1e-5)
+        # the frozen orbitals keep their order and sign
+        np.testing.assert_array_equal(res_pm['orbc'][:, :2],
+                                      res['orbc'][:, :2])
 
         nocc = res['nelec'] // 2
         pi = sorted(self._pi_share(res_pm, k) for k in range(nocc))

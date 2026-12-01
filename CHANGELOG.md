@@ -95,8 +95,13 @@ pull requests on GitHub. Versions before 1.0.0 are not covered; see the
 - Population analysis and Pipek–Mezey localization require primitives on a
   single nucleus per basis function. Both handle roundoff in the Löwdin
   overlap square root for linearly dependent bases.
+- Population analysis raises a `ValueError` for basis functions that are not
+  centered on a nucleus (floating or bond-centered functions). Such functions
+  were previously left out without notice, so that the atomic populations did
+  not add up to the number of electrons.
+- `FosterBoys` only reorders the localized occupied orbitals by energy and
+  returns the virtual orbitals in the order in which they were supplied.
 - Binary wheels include the project license.
-
 - MOBI (`PopulationAnalysis.mobi`) used the density matrix in the
   non-orthogonal atomic orbital basis without the overlap matrix, so the sum
   over the occupied orbitals was not a bond index (e.g. 1.86 instead of 3 for

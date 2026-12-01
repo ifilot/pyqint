@@ -74,6 +74,8 @@ orthogonality depends on the supplied combinations and the AO overlaps.
 For atomic charges, bond indices, and Pipek–Mezey localization, use the HF
 result in the original atom-centered basis. These analyses require each
 basis function to belong to one nucleus and reject multicenter SALCs.
+Functions that are not centered on a nucleus, such as floating or
+bond-centered functions, are rejected for the same reason.
 
 Ethylene example
 ----------------

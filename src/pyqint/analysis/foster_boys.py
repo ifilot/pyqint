@@ -161,7 +161,7 @@ class FosterBoys:
             else:
                 raise RuntimeError("Foster-Boys localization did not converge.")
 
-        orbe, orbc = self._compute_orbital_energies(C, F)
+        orbe, orbc = self._compute_orbital_energies(C, F, nocc)
 
         return {
             "orbe": orbe,
@@ -263,10 +263,12 @@ class FosterBoys:
 
         return tensor
 
-    def _compute_orbital_energies(self, C: Mat, F: Mat) -> tuple[Vec, Mat]:
+    def _compute_orbital_energies(self, C: Mat, F: Mat, nocc: int) -> tuple[Vec, Mat]:
         """
         Compute MO energies in the localized basis.
         """
         energies = np.array([C[:, i] @ F @ C[:, i] for i in range(C.shape[1])])
-        idx = np.argsort(energies)
+        # Only the localized occupied orbitals may change order.
+        idx = np.arange(C.shape[1])
+        idx[:nocc] = np.argsort(energies[:nocc], kind="stable")
         return energies[idx], C[:, idx]
