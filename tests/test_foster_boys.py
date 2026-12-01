@@ -38,6 +38,29 @@ class TestFosterBoys(unittest.TestCase):
                                        orbe_ref,
                                        decimal=2)
 
+    def test_virtual_order_is_preserved(self):
+        """
+        Only the occupied orbitals are localized and sorted; the virtual
+        orbitals are returned exactly as supplied
+        """
+        mol = Molecule()
+        mol.add_atom('O', 0.0, 0.0, 0.0)
+        mol.add_atom('H', 0.0, 1.4, 1.1)
+        mol.add_atom('H', 0.0, -1.4, 1.1)
+        res = HF(mol, 'sto3g').rhf(tolerance=1e-12)
+        nocc = res['nelec'] // 2
+        # Reordering input virtuals leaves the occupied state unchanged and
+        # makes an accidental energy sort observable even without degeneracy.
+        res['orbc'][:, nocc:] = res['orbc'][:, nocc:][:, ::-1].copy()
+        res['orbe'][nocc:] = res['orbe'][nocc:][::-1].copy()
+
+        res_fb = FosterBoys(res, seed=0).run()
+        np.testing.assert_array_equal(res_fb['orbc'][:, nocc:], res['orbc'][:, nocc:])
+        np.testing.assert_allclose(res_fb['orbe'][nocc:], res['orbe'][nocc:], atol=1e-8)
+        self.assertTrue(np.all(np.diff(res_fb['orbe'][:nocc]) >= 0))
+        P = 2.0 * res_fb['orbc'][:, :nocc] @ res_fb['orbc'][:, :nocc].T
+        np.testing.assert_almost_equal(P, res['density'], decimal=8)
+
     def testCH4(self):
         """
         Test construction of localized orbitals using Foster-Boys procedure
