@@ -24,6 +24,7 @@ from typing import Dict, Any, List, Optional
 import numpy as np
 import numpy.typing as npt
 
+from ._atomic_basis import basis_indices_per_atom, overlap_sqrt
 from .spin import get_spin_channel, is_unrestricted
 
 
@@ -104,12 +105,11 @@ class PipekMezey:
         self._rng = np.random.default_rng(seed)
 
         # Basis functions belonging to each atom
-        self._atoms: List[List[int]] = self._basis_indices_per_atom()
+        self._atoms: List[List[int]] = basis_indices_per_atom(self._cgfs, self._nuclei)
 
         # Löwdin populations use the symmetric orthogonalization S^(1/2)
         if population == 'lowdin':
-            s, U = np.linalg.eigh(self._overlap)
-            self._sqrt_overlap: Mat = U @ np.diag(np.sqrt(s)) @ U.T
+            self._sqrt_overlap: Mat = overlap_sqrt(self._overlap)
 
     # ------------------------------------------------------------------
     # Public API
@@ -309,14 +309,6 @@ class PipekMezey:
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
-
-    def _basis_indices_per_atom(self) -> List[List[int]]:
-        """
-        Assign the basis functions to the atoms on which they are centered.
-        """
-        return [[i for i, cgf in enumerate(self._cgfs)
-                 if np.linalg.norm(cgf.p - nuc[0]) < 1e-3]
-                for nuc in self._nuclei]
 
     def _count_core_orbitals(self) -> int:
         """

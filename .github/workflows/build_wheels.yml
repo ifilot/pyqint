@@ -11,8 +11,6 @@ on:
       - develop
     tags:
       - "v**"
-  release:
-    types: [published]
 
 # When new commits are pushed to a pull request, cancel the builds of the
 # previous commits. Builds of master, develop and tags are never cancelled.
@@ -140,7 +138,7 @@ jobs:
     name: Upload to PyPI
     needs: [build_wheels, build_sdist]
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     environment: pypi
     permissions:
       id-token: write

@@ -71,6 +71,10 @@ weights. It reports zero or cancelled rows by index and label when available.
 Normalization applies to each combination individually. Mutual
 orthogonality depends on the supplied combinations and the AO overlaps.
 
+For atomic charges, bond indices, and Pipek–Mezey localization, use the HF
+result in the original atom-centered basis. These analyses require each
+basis function to belong to one nucleus and reject multicenter SALCs.
+
 Ethylene example
 ----------------
 

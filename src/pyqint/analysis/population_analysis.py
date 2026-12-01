@@ -7,6 +7,7 @@ from typing import Dict, Any, List, Optional
 import numpy as np
 import numpy.typing as npt
 
+from ._atomic_basis import basis_indices_per_atom, overlap_sqrt
 from .spin import get_spin_channel, is_unrestricted
 
 Vec = npt.NDArray[np.float64]
@@ -63,6 +64,7 @@ class PopulationAnalysis:
 
         # Contracted Gaussian basis functions
         self.cgfs = res["cgfs"]
+        self._atoms = basis_indices_per_atom(self.cgfs, self.nuclei)
 
     # ------------------------------------------------------------------
     # Public API
@@ -214,7 +216,7 @@ class PopulationAnalysis:
             return 0.5 * occ * t
 
         # Wiberg bond index in the Löwdin-orthogonalized basis
-        X = self._overlap_sqrt()
+        X = overlap_sqrt(self.S)
         Cp = X @ C
         Mp = X @ M @ X
         return occ * np.einsum('ik,ij,jk->k', Cp[idx1, :],
@@ -274,14 +276,6 @@ class PopulationAnalysis:
 
         return coeff
 
-    def _basis_indices_for_atom(self, n: int) -> List[int]:
-        """
-        Determine which basis functions are centered on nucleus n.
-        """
-        nuc = self.nuclei[n][0]
-        return [i for i, cgf in enumerate(self.cgfs)
-                if np.linalg.norm(cgf.p - nuc) < 1e-3]
-
     def _mulliken_population(self, n: int, P: Mat) -> float:
         """
         Number of electrons assigned to nucleus n by Mulliken partitioning
@@ -292,57 +286,21 @@ class PopulationAnalysis:
 
         # add up electrons in basis functions localized on nucleus
         return float(sum(overlap_density[i, i]
-                         for i in self._basis_indices_for_atom(n)))
+                         for i in self._atoms[n]))
 
     def _lowdin_population(self, n: int, P: Mat) -> float:
         """
         Number of electrons assigned to nucleus n by Löwdin partitioning
         of the density matrix P.
         """
-        X = self._overlap_sqrt()
+        X = overlap_sqrt(self.S)
 
         # determine P in (local) orthonormalized basis
         P_prime = X @ P @ X
 
         # add up electrons in basis functions localized on nucleus
         return float(sum(P_prime[i, i]
-                         for i in self._basis_indices_for_atom(n)))
-
-    def _overlap_sqrt(self) -> Mat:
-        """
-        Symmetric square root S^(1/2) of the overlap matrix, which transforms
-        coefficients and density matrices to the Löwdin-orthogonalized basis.
-        """
-        s, U = np.linalg.eigh(self.S)
-        return U @ np.diag(np.sqrt(s)) @ U.transpose()
+                         for i in self._atoms[n]))
 
     def _basis_indices_for_atoms(self, n1: int, n2: int) -> tuple[List[int], List[int]]:
-        """
-        Determine which basis functions belong to two nuclei.
-
-        Basis functions are assigned to atoms by comparing their centers
-        to nuclear positions within a small tolerance.
-
-        Parameters
-        ----------
-        n1, n2
-            Indices of the nuclei.
-
-        Returns
-        -------
-        (list, list)
-            Indices of basis functions centered on atom n1 and n2.
-        """
-        nuc1 = self.nuclei[n1][0]
-        nuc2 = self.nuclei[n2][0]
-
-        idx1: List[int] = []
-        idx2: List[int] = []
-
-        for i, cgf in enumerate(self.cgfs):
-            if np.linalg.norm(cgf.p - nuc1) < 1e-3:
-                idx1.append(i)
-            if np.linalg.norm(cgf.p - nuc2) < 1e-3:
-                idx2.append(i)
-
-        return idx1, idx2
+        return self._atoms[n1], self._atoms[n2]

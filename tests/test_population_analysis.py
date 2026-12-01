@@ -1,8 +1,34 @@
 import unittest
-from pyqint import Molecule, HF, PopulationAnalysis, MoleculeBuilder
+from pyqint import Molecule, HF, PopulationAnalysis, MoleculeBuilder, PipekMezey
 import numpy as np
 
 class TestMOPA(unittest.TestCase):
+
+    def test_lowdin_with_redundant_h2_basis(self):
+        mol = MoleculeBuilder.from_name("h2")
+        aos, _ = mol.build_basis("sto3g")
+        result = HF(mol, aos + [aos[0], aos[0]]).rhf()
+        self.assertTrue(result["converged"])
+        analysis = PopulationAnalysis(result)
+        populations = np.array([1 - analysis.lowdin(i) for i in range(2)])
+        np.testing.assert_allclose(populations.sum(), 2)
+        bond_index = analysis.mobi(0, 1, method="lowdin")[0]
+        self.assertAlmostEqual(bond_index, populations.prod())
+        localized = PipekMezey(result, population="lowdin").run()
+        self.assertAlmostEqual(localized["pmfinal"], np.sum((populations / 2) ** 2))
+
+    def test_lowdin_overlap_eigenvalue_tolerance(self):
+        mol = MoleculeBuilder.from_name("h2")
+        result = HF(mol, "sto3g").rhf()
+        result["overlap"] = np.diag([1., -np.finfo(float).eps])
+        self.assertTrue(np.isfinite(PopulationAnalysis(result).lowdin(0)))
+        self.assertTrue(np.isfinite(PipekMezey(result, population="lowdin").run()["pmfinal"]))
+
+        result["overlap"][1, 1] = -1e-4
+        with self.assertRaisesRegex(ValueError, "positive semidefinite"):
+            PopulationAnalysis(result).lowdin(0)
+        with self.assertRaisesRegex(ValueError, "positive semidefinite"):
+            PipekMezey(result, population="lowdin")
 
     def test_population_analysis_CO(self):
         """

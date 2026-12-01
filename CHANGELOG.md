@@ -8,7 +8,7 @@ Entries for versions before 1.5.0 were reconstructed from the release notes and
 pull requests on GitHub. Versions before 1.0.0 are not covered; see the
 [git history](https://github.com/ifilot/pyqint/commits/master) for those.
 
-## 1.6.0 - Unreleased
+## 1.6.0 - 2026-12-01
 
 ### Added
 
@@ -91,6 +91,11 @@ pull requests on GitHub. Versions before 1.0.0 are not covered; see the
   agreement with cached Hellsing.
 
 ### Fixed
+
+- Population analysis and Pipek–Mezey localization require primitives on a
+  single nucleus per basis function. Both handle roundoff in the Löwdin
+  overlap square root for linearly dependent bases.
+- Binary wheels include the project license.
 
 - MOBI (`PopulationAnalysis.mobi`) used the density matrix in the
   non-orthogonal atomic orbital basis without the overlap matrix, so the sum
